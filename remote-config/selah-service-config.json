@@ -1,0 +1,40 @@
+{
+  "payload": {
+    "schema": "selah-service-config-v1",
+    "revision": 1,
+    "issuedAt": "2026-10-21T11:18:20.788Z",
+    "services": {
+      "bluecloud": {
+        "base": "https://brainwire-f2gf.onrender.com",
+        "aliases": [
+          "https://brainwire-f2gf.onrender.com"
+        ]
+      },
+      "cloudStorage": {
+        "base": "https://cloud-account-storage.imdisablebutgoddisable.workers.dev",
+        "aliases": [
+          "https://cloud-account-storage.imdisablebutgoddisable.workers.dev"
+        ]
+      },
+      "featureAnalytics": {
+        "base": "https://selah-feature-analytics.imdisablebutgoddisable.workers.dev",
+        "aliases": [
+          "https://selah-feature-analytics.imdisablebutgoddisable.workers.dev"
+        ]
+      },
+      "together": {
+        "base": "https://selah-together.rogan2534.workers.dev",
+        "aliases": [
+          "https://selah-together.rogan2534.workers.dev"
+        ]
+      },
+      "youtubeGateway": {
+        "base": "https://selah-youtube-api-gateway.pages.dev",
+        "aliases": [
+          "https://selah-youtube-api-gateway.pages.dev"
+        ]
+      }
+    }
+  },
+  "signature": "qzYDUGBjGV7vlwSvT1AxDgImzssKGEvYc4FHIY/qlcPeS8K+ZzUx8kt3xFwvQI2l8KOd91TYrW+D7A3RVF992A=="
+}
