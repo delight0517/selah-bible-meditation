@@ -1707,6 +1707,61 @@
         }
       },
       "workItem": "selah-notes-pane-20261013"
+    },
+    {
+      "id": "SELAH-READER-VERSE-ANCHOR-CHAPTER-TURN",
+      "revision": 2,
+      "title": "확대 위치 보존·장 진입 절 위치·장별 책갈피와 전환 표시",
+      "acceptance": [
+        "글자 크기를 바꾸면 변경 전 화면에 보이던 첫 구절이 같은 화면 위치에 남는다.",
+        "새 장으로 이동하면 1절의 맨 위에서 시작한다.",
+        "다른 장으로 이동하기 전 현재 장의 읽던 구절과 위치를 저장하고, 되돌아오면 해당 장의 저장된 위치를 복원한다.",
+        "모바일에서 본문을 좌우로 스와이프하면 다음 또는 이전 장으로 이동하고 방향을 알아볼 수 있는 짧은 페이지 전환이 표시된다.",
+        "집중 읽기 화면에 현재 책과 장 제목이 본문과 함께 항상 표시된다.",
+        "화면 전환 모션 감소 설정을 쓰는 사람에게는 눈에 띄는 페이지 애니메이션을 강요하지 않는다."
+      ],
+      "paths": [
+        "index.html",
+        "styles/reader-controls.css",
+        "mobile/www/index.html",
+        "mobile/www/styles/reader-controls.css",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "scripts/test-reader-startup.cjs",
+        "scripts/test-reader-chapter-bookmarks.cjs"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "codex/selah-reader-zoom-chapter-transition-20261021",
+          "build": "Source only; deployment not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. Hosted deployment remains pending."
+        },
+        "windows": {
+          "owner": "Platform contract",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "Shared hosted reader used by Windows shell",
+          "build": "Source only; hosted deployment not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. Hosted deployment remains pending."
+        },
+        "macos": {
+          "owner": "Platform contract",
+          "state": "not_applicable",
+          "appliedRevision": 2,
+          "reason": "This request concerns the shared iOS/web Scripture reader; no macOS app source changed.",
+          "evidence": "This request concerns the shared iOS/web Scripture reader; no macOS app source changed."
+        },
+        "ios": {
+          "owner": "Selah iOS reader",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "Shared reader and generated Capacitor mobile/www bundle",
+          "build": "Generated source only; native build/install and physical iPhone runtime not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. iOS generated bundle is in the branch; native build/install and physical runtime remain pending."
+        }
+      }
     }
   ]
 }

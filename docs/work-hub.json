@@ -5,7 +5,7 @@
     "selah-apple-feature-parity-20261003",
     "selah-windows-feature-runtime-20261003"
   ],
-  "updatedAt": "2026-10-20T03:47:04.924Z",
+  "updatedAt": "2026-10-21",
   "scopeCatalog": [
     {
       "id": "selah.analytics.gsc-baseline",
@@ -546,6 +546,41 @@
         "PR #359 contains the reader locale-startup fix and generated mobile bundle. Its validation failed because the two transferred paths were still listed under the together-reading task; revalidate after this ownership-only change. Public deployment, browser recheck, and physical iPhone runtime remain pending."
       ],
       "nextAction": "After this ownership-transfer PR merges, refresh PR #359 from updated main, rerun claim/parity/platform checks, then continue the requested reader recovery. Keep deployment and physical-device evidence separate.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-reader-zoom-chapter-transition-20261021",
+      "summary": "Preserve visible verse during zoom; start new chapters at verse 1; restore per-chapter bookmarks; show chapter transition and current location.",
+      "owner": "Codex",
+      "status": "in_progress",
+      "claimVersion": 1,
+      "scopes": [
+        "selah.reader.zoom-anchor",
+        "selah.reader.chapter-transition",
+        "selah.reader.chapter-location",
+        "selah.reader.chapter-bookmarks"
+      ],
+      "branch": "codex/selah-reader-zoom-chapter-transition-20261021",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "7b8a39ccda60f5c21d24a5300fe661a2d264d89b",
+      "files": [
+        "index.html",
+        "styles/reader-controls.css",
+        "contracts/feature-parity.json",
+        "mobile/www/index.html",
+        "mobile/www/styles/reader-controls.css",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "docs/work-hub.json",
+        "scripts/test-reader-startup.cjs",
+        "scripts/test-reader-chapter-bookmarks.cjs"
+      ],
+      "evidence": [
+        "Source implementation keeps the first visible verse at its prior viewport offset when reader font size changes; publishes the visible book/chapter heading; applies directional page-entry motion after chapter selection resolves and supports swipes in both compact and focus readers.",
+        "Per-chapter bookmarks are stored in chapterReadingPositions; unseen chapters receive verseAnchor 1 and scrollRatio 0; chapter selection saves the outgoing chapter before loading and restores a saved incoming position.",
+        "Focused source-based chapter navigation check passes: unvisited chapter opens at verse 1/top; returning to chapter 7 restores verse 18 and its offset; chapter bookmark maps converge in SelahData.merge."
+      ],
+      "nextAction": "Reconcile source changes with PR #359, run reader and parity checks, then build/install iOS after storage preflight and verify the chapter bookmark flow on a fresh usable device session.",
       "feedback": [],
       "handoffs": []
     }
