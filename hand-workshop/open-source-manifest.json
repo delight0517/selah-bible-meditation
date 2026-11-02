@@ -1,0 +1,23 @@
+{
+  "MediaPipe": {
+    "repository": "https://github.com/google-ai-edge/mediapipe",
+    "version": "1.1.1",
+    "codeLicense": "Apache-2.0",
+    "modelURL": "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+    "modelVersion": "float16/1"
+  },
+  "OneEuroFilter": {
+    "repository": "https://github.com/casiez/OneEuroFilter",
+    "sourceURL": "https://raw.githubusercontent.com/casiez/OneEuroFilter/main/javascript/OneEuroFilter.js",
+    "license": "BSD-3-Clause",
+    "adaptation": "Removed export keyword only for JavaScriptCore. Complete copyright and license retained.",
+    "paper": "https://gery.casiez.net/1euro/"
+  },
+  "sha256": {
+    "vendor/OneEuroFilter.js": "5c3d876a98d1592aaedb85818b4a6102dd6a0c0e9237f19d584096d8924a02a7",
+    "one-euro.js": "7a7d660681fc32bb6ddf682b759eca561f556d63bb189421610c9bd9c52c776f",
+    "vendor/gesture_recognizer.task": "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482",
+    "vendor/MediaPipe-LICENSE.txt": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8",
+    "requirements.lock": "83b423b8b250a756ca44b4bbc67d2355c74dfb7122db597c804b9ea50652440b"
+  }
+}

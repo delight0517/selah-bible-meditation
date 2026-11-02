@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: dark; font: 100% -apple-system, BlinkMacSystemFont, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: transparent; color: #f3f7f6; }
+    body { line-height: 1.35; }
+    article { min-height: 6.8rem; padding: .75rem .9rem; border-radius: .8rem; background: rgba(8, 14, 15, .94); }
+    header { display: flex; justify-content: space-between; gap: 1rem; color: #c4d0ce; font-size: .78rem; font-weight: 650; }
+    time { flex: none; font-variant-numeric: tabular-nums; }
+    h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+    .action { margin: .1rem 0 .2rem; color: var(--accent, #26e4c2); font-size: clamp(1.75rem, 2.6vw, 2.25rem); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
+    .empty .action { margin: .12rem 0; color: #99a7a4; font-size: 1.05rem; }
+    .details { display: flex; flex-wrap: wrap; column-gap: 1rem; row-gap: .1rem; color: #c4d0ce; font-size: .75rem; }
+    .details p { margin: 0; }
+  </style>
+</head>
+<body>
+  <article id="card" class="empty" role="status" aria-live="polite" aria-atomic="true">
+    <header><h2 id="title">마지막 조정 판정</h2><time id="time"></time></header>
+    <p id="action" class="action">판정 대기</p>
+    <div id="details" class="details" hidden><p id="metrics"></p><p id="reason"></p></div>
+  </article>
+  <script>
+    window.renderDecisionCard = function (data) {
+      const empty = !data.action;
+      const directions = {
+        '← 다음 장': '← 왼쪽 스와이프 · 다음 장',
+        '→ 이전 장': '→ 오른쪽 스와이프 · 이전 장',
+        '↑ 위 스크롤': '↑ 위쪽 스와이프 · 위로 스크롤',
+        '↓ 아래 스크롤': '↓ 아래쪽 스와이프 · 아래로 스크롤',
+      };
+      document.getElementById('card').classList.toggle('empty', empty);
+      document.getElementById('card').style.setProperty('--accent', data.accent);
+      document.getElementById('title').textContent = data.title;
+      document.getElementById('action').textContent = directions[data.action] || data.action || '판정 대기';
+      document.getElementById('time').textContent = data.time || '';
+      document.getElementById('details').hidden = empty;
+      document.getElementById('metrics').textContent = data.metrics || '';
+      document.getElementById('reason').textContent = data.reason || '';
+    };
+  </script>
+</body>
+</html>

@@ -1,1 +1,8 @@
 .seo-cache/
+/work/selah-macos-derived/
+/work/hand-workshop-derived/
+/hand-workshop/SelahHandWorkshop.xcodeproj/
+/hand-workshop/__pycache__/
+/hand-workshop/.build/
+/hand-workshop/build-resources/
+/work/hand-workshop-resources/
