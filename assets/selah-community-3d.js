@@ -1,0 +1,1183 @@
+(function (global) {
+  'use strict';
+
+  const AVATAR_PREFS_KEY = 'selah.community3d.avatar.v1';
+  const OUTFIT_COLORS = [
+    { id: 'sage', hex: '#4a7c59', label: '세이지' },
+    { id: 'sky', hex: '#3b82c4', label: '하늘' },
+    { id: 'amber', hex: '#d48c3b', label: '노을' },
+    { id: 'lavender', hex: '#7c65a9', label: '라벤더' },
+    { id: 'coral', hex: '#cf6458', label: '코랄' },
+    { id: 'slate', hex: '#465362', label: '슬레이트' }
+  ];
+  const ACCESSORIES = [
+    { id: 'sprout', label: '🌱 새싹' },
+    { id: 'halo', label: '✨ 빛링' },
+    { id: 'cap', label: '🧢 모자' },
+    { id: 'ribbon', label: '🎀 리본' },
+    { id: 'none', label: '없음' }
+  ];
+  const EMOTES = ['👋', '📖', '🙏', '💛', '🌿'];
+
+  function loadAvatarPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(AVATAR_PREFS_KEY) || '{}');
+      return {
+        color: OUTFIT_COLORS.some((c) => c.hex === saved.color) ? saved.color : OUTFIT_COLORS[0].hex,
+        accessory: ACCESSORIES.some((a) => a.id === saved.accessory) ? saved.accessory : 'sprout'
+      };
+    } catch {
+      return { color: OUTFIT_COLORS[0].hex, accessory: 'sprout' };
+    }
+  }
+
+  function saveAvatarPrefs(prefs) {
+    try {
+      localStorage.setItem(AVATAR_PREFS_KEY, JSON.stringify(prefs));
+    } catch {}
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    const s = String(str || 'selah');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  }
+
+  function shadeColor(hex, factor) {
+    const clean = String(hex || '#4a7c59').replace('#', '');
+    const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16) || 0x4a7c59;
+    const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 255) * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 255) * factor)));
+    const b = Math.max(0, Math.min(255, Math.round((num & 255) * factor)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function create(container, callbacks = {}) {
+    if (!container) throw new Error('SelahCommunity3D container is required');
+
+    let mode = 'community'; // 'my-space' | 'community'
+    let paused = false;
+    let destroyed = false;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let avatarPrefs = loadAvatarPrefs();
+
+    let state = {
+      token: '',
+      username: '',
+      communities: [],
+      activeCommunityCode: '',
+      activeSessionId: '',
+      friends: [],
+      attendanceCount: 0,
+      reflectionCount: 0,
+      currentPassageRef: '마태복음 1장',
+      latestInviteUrl: ''
+    };
+
+    // Camera & 3D stage state
+    const camera = {
+      yaw: 0.62,
+      pitch: 0.56,
+      zoom: 1,
+      targetX: 0,
+      targetZ: 0
+    };
+    const keys = new Set();
+    let dragging = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartYaw = 0;
+    let dragStartPitch = 0;
+    let groundRipple = null;
+    let selectedMemberName = '';
+    let activePopover = ''; // '' | 'avatar' | 'invite'
+
+    // Player & NPC actors
+    const player = {
+      x: 0,
+      y: 0,
+      z: 2.2,
+      tx: 0,
+      tz: 2.2,
+      facing: 0,
+      walkPhase: 0,
+      bubble: '',
+      bubbleUntil: 0
+    };
+    let actors = [];
+    let interactiveObjects = [];
+
+    // Build DOM
+    container.innerHTML = `
+      <div class="selah-3d-root">
+        <div class="selah-3d-stage">
+          <canvas class="selah-3d-canvas" aria-label="셀라 3D 커뮤니티 공간"></canvas>
+          <div class="selah-hud-top">
+            <div class="selah-hud-cluster">
+              <span class="selah-pill" data-3d-space-badge>🏕️ 3D 커뮤니티 광장</span>
+              <span class="selah-pill" data-3d-online-badge>👥 1명</span>
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="reset-cam" title="시점 초기화">🧭 시점</button>
+            </div>
+            <div class="selah-hud-cluster">
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-avatar">🎨 아바타</button>
+              <button type="button" class="selah-pill selah-pill-btn primary" data-3d-action="toggle-invite">✉️ 초대하기</button>
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="open-auth" data-3d-auth-chip>BlueCloud 로그인</button>
+            </div>
+          </div>
+          <div class="selah-hint-chip">바닥 클릭 또는 WASD 이동 · 드래그로 3D 회전</div>
+          <div class="selah-stage-popover" data-3d-popover="avatar" hidden></div>
+          <div class="selah-stage-popover" data-3d-popover="invite" hidden></div>
+          <div class="selah-hud-bottom">
+            <div class="selah-emote-bar" role="group" aria-label="감정 표현">
+              ${EMOTES.map((em) => `<button type="button" class="selah-emote-btn" data-3d-emote="${em}">${em}</button>`).join('')}
+            </div>
+            <form class="selah-chat-bar" data-3d-chat-form>
+              <input type="text" maxlength="60" placeholder="말풍선으로 한마디 남기기…" data-3d-chat-input>
+              <button type="submit">말하기</button>
+            </form>
+          </div>
+        </div>
+        <div class="selah-space-grid" data-3d-panels></div>
+      </div>
+    `;
+
+    const stage = container.querySelector('.selah-3d-stage');
+    const canvas = container.querySelector('.selah-3d-canvas');
+    const ctx = canvas.getContext('2d');
+    const spaceBadge = container.querySelector('[data-3d-space-badge]');
+    const onlineBadge = container.querySelector('[data-3d-online-badge]');
+    const authChip = container.querySelector('[data-3d-auth-chip]');
+    const avatarPopover = container.querySelector('[data-3d-popover="avatar"]');
+    const invitePopover = container.querySelector('[data-3d-popover="invite"]');
+    const panelsEl = container.querySelector('[data-3d-panels]');
+    const chatForm = container.querySelector('[data-3d-chat-form]');
+    const chatInput = container.querySelector('[data-3d-chat-input]');
+
+    function currentCommunity() {
+      return (state.communities || []).find((c) => c.code === state.activeCommunityCode) || (state.communities || [])[0] || null;
+    }
+
+    function syncActors() {
+      if (mode === 'my-space') {
+        actors = [];
+        return;
+      }
+      const community = currentCommunity();
+      if (community && Array.isArray(community.members) && community.members.length) {
+        const others = community.members.filter((m) => m.username !== state.username);
+        actors = others.map((member, idx) => {
+          const seed = hashString(member.username);
+          const angle = (idx / Math.max(1, others.length)) * Math.PI * 1.6 + 0.6;
+          const dist = 2.4 + (seed % 18) * 0.14;
+          const ox = Math.cos(angle) * dist;
+          const oz = Math.sin(angle) * dist;
+          const latestSession = (community.sessions || []).find((s) =>
+            (s.reflections || []).some((r) => r.username === member.username)
+          );
+          const sharedReflection = latestSession?.reflections?.find((r) => r.username === member.username)?.text || '';
+          const readCount = (community.sessions || []).filter((s) =>
+            (s.progress || []).some((p) => p.username === member.username && p.status === 'read')
+          ).length;
+          return {
+            username: member.username,
+            role: member.role,
+            color: OUTFIT_COLORS[seed % OUTFIT_COLORS.length].hex,
+            accessory: ACCESSORIES[seed % (ACCESSORIES.length - 1)].id,
+            x: ox,
+            y: 0,
+            z: oz,
+            homeX: ox,
+            homeZ: oz,
+            tx: ox,
+            tz: oz,
+            facing: angle + Math.PI,
+            walkPhase: (seed % 10) * 0.5,
+            nextMoveAt: performance.now() + 1200 + (seed % 3000),
+            readCount,
+            sharedReflection,
+            bubble: sharedReflection ? sharedReflection.slice(0, 26) + (sharedReflection.length > 26 ? '…' : '') : '',
+            bubbleUntil: sharedReflection ? Infinity : 0
+          };
+        });
+      } else {
+        // Cozy preview fellowship plaza when guest or before joining a community
+        const presets = [
+          { username: 'selah_guide', color: '#4a7c59', accessory: 'halo', x: -2.4, z: -1.4, bubble: '함께 말씀 읽어요 📖' },
+          { username: 'grace_note', color: '#3b82c4', accessory: 'sprout', x: 2.3, z: -1.2, bubble: '오늘 묵상 나눌까요?' },
+          { username: 'morning_pray', color: '#d48c3b', accessory: 'ribbon', x: 0.4, z: -3.0, bubble: '평안한 하루 되세요 🙏' }
+        ];
+        actors = presets.map((p, idx) => ({
+          ...p,
+          y: 0,
+          homeX: p.x,
+          homeZ: p.z,
+          tx: p.x,
+          tz: p.z,
+          facing: 0.3 * idx,
+          walkPhase: idx,
+          nextMoveAt: performance.now() + 2000 + idx * 900,
+          readCount: 0,
+          sharedReflection: p.bubble,
+          bubbleUntil: Infinity,
+          isPreview: true
+        }));
+      }
+    }
+
+    function refreshHUD() {
+      const community = currentCommunity();
+      if (mode === 'my-space') {
+        spaceBadge.textContent = `🌿 ${state.username ? `@${state.username}의 셀라 정원` : '내 공간 · 셀라 정원'}`;
+        onlineBadge.textContent = `🔥 ${state.attendanceCount || 0}일 출석 · ✍️ ${state.reflectionCount || 0}편`;
+      } else {
+        const count = community ? community.members.length : actors.length + 1;
+        spaceBadge.textContent = community ? `🏕️ ${community.name}` : '🏕️ 셀라 3D 광장 (미리보기)';
+        onlineBadge.textContent = `👥 ${count}명`;
+      }
+      authChip.textContent = state.token && state.username ? `@${state.username}` : 'BlueCloud / GitHub 로그인';
+    }
+
+    function renderPopovers() {
+      avatarPopover.hidden = activePopover !== 'avatar';
+      invitePopover.hidden = activePopover !== 'invite';
+
+      if (activePopover === 'avatar') {
+        avatarPopover.innerHTML = `
+          <div class="selah-popover-head">
+            <strong>🎨 내 3D 아바타 꾸미기</strong>
+            <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
+          </div>
+          <div class="selah-space-muted">옷 색상</div>
+          <div class="selah-swatch-row">
+            ${OUTFIT_COLORS.map((c) => `
+              <button type="button" class="selah-swatch" style="background:${c.hex}" title="${c.label}"
+                aria-pressed="${avatarPrefs.color === c.hex}" data-3d-color="${c.hex}"></button>
+            `).join('')}
+          </div>
+          <div class="selah-space-muted">머리 장식</div>
+          <div class="selah-acc-row">
+            ${ACCESSORIES.map((a) => `
+              <button type="button" class="selah-acc-btn" aria-pressed="${avatarPrefs.accessory === a.id}"
+                data-3d-acc="${a.id}">${a.label}</button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (activePopover === 'invite') {
+        const community = currentCommunity();
+        const friendUrl = state.username
+          ? `https://delight0517.github.io/selah-bible-meditation/community.html?selahAddFriend=${encodeURIComponent(state.username)}`
+          : '';
+        invitePopover.innerHTML = `
+          <div class="selah-popover-head">
+            <strong>✉️ 커뮤니티 & 친구 초대</strong>
+            <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
+          </div>
+          ${!state.token ? `
+            <p class="selah-space-muted">BlueCloud(GitHub 포함)로 로그인하면 초대 링크를 만들고 친구를 초대할 수 있어요.</p>
+            <button type="button" class="btn" style="width:100%" data-3d-action="open-auth">로그인하기</button>
+          ` : `
+            ${community ? `
+              <p class="selah-space-muted"><strong>${esc(community.name)}</strong>에 친구를 초대하세요.</p>
+              ${community.myRole === 'owner' ? `
+                <button type="button" class="btn secondary" style="width:100%" data-3d-action="create-invite" data-code="${esc(community.code)}">새 초대 링크 만들기</button>
+              ` : `<p class="selah-space-muted">방장이 만든 초대 링크로 참여할 수 있어요.</p>`}
+              ${state.latestInviteUrl ? `
+                <div class="selah-invite-box">
+                  <input type="url" readonly value="${esc(state.latestInviteUrl)}" data-3d-invite-input>
+                  <div class="selah-invite-actions">
+                    <button type="button" class="btn" data-3d-action="share-invite">공유 / 복사</button>
+                  </div>
+                </div>
+              ` : ''}
+            ` : `<p class="selah-space-muted">먼저 아래에서 커뮤니티를 만들거나 참여하면 초대 링크가 생성됩니다.</p>`}
+            ${friendUrl ? `
+              <hr style="border:0;border-top:1px solid var(--line,#e4dfd2);margin:12px 0">
+              <p class="selah-space-muted">내 친구 초대 링크 (@${esc(state.username)})</p>
+              <div class="selah-invite-actions">
+                <button type="button" class="btn secondary" style="width:100%" data-3d-action="copy-friend-url" data-url="${esc(friendUrl)}">내 친구 링크 복사</button>
+              </div>
+            ` : ''}
+          `}
+        `;
+      }
+    }
+
+    function renderPanels() {
+      const communities = state.communities || [];
+      const community = currentCommunity();
+      const friends = state.friends || [];
+
+      if (mode === 'my-space') {
+        panelsEl.innerHTML = `
+          <section class="selah-space-card">
+            <h3>🌿 내 셀라 공간</h3>
+            <p class="small">
+              ${state.token && state.username
+                ? `@${esc(state.username)}님의 개인 묵상 정원이에요. 출석할수록 중앙의 나무가 자라고, 3D 문(아치)을 클릭하면 커뮤니티 광장으로 바로 이동합니다.`
+                : '지금은 게스트 정원이에요. GitHub 또는 BlueCloud로 로그인하면 내 나무, 묵상 기록, 친구와 커뮤니티가 동기화됩니다.'}
+            </p>
+            <div class="selah-space-chips">
+              <span class="selah-space-chip">🔥 연속/출석 ${state.attendanceCount || 0}일</span>
+              <span class="selah-space-chip">✍️ 저장된 묵상 ${state.reflectionCount || 0}편</span>
+              <span class="selah-space-chip">📖 ${esc(state.currentPassageRef || '마태복음 1장')}</span>
+            </div>
+            <div class="selah-invite-actions" style="margin-top:12px">
+              <button type="button" class="btn" data-3d-action="go-community">🏕️ 3D 커뮤니티 광장 가기</button>
+              <button type="button" class="btn secondary" data-3d-action="go-reading">📖 말씀 묵상하기</button>
+              ${!state.token ? `<button type="button" class="btn secondary" data-3d-action="open-github">GitHub로 BlueCloud 로그인</button>` : ''}
+            </div>
+          </section>
+          <section class="selah-space-card">
+            <h3>🤝 내 커뮤니티 (${communities.length}) & 친구 (${friends.length})</h3>
+            ${communities.length ? `
+              <div class="selah-space-chips">
+                ${communities.map((g) => `
+                  <button type="button" class="selah-space-chip ${community?.code === g.code ? 'active' : ''}"
+                    data-3d-select-community="${esc(g.code)}">🏕️ ${esc(g.name)} (${g.members.length})</button>
+                `).join('')}
+              </div>
+            ` : `<p class="small">아직 참여한 커뮤니티가 없어요. 광장에서 새 커뮤니티를 만들거나 초대를 받아 참여해 보세요.</p>`}
+            ${friends.length ? `
+              <p class="small" style="margin-top:10px"><strong>내 친구</strong> — 클릭해서 커뮤니티 초대 링크 보내기</p>
+              <div class="selah-member-pill-list">
+                ${friends.map((f) => `
+                  <button type="button" class="selah-member-pill" data-3d-invite-friend="${esc(f.username)}">
+                    @${esc(f.username)} · 초대 ↗
+                  </button>
+                `).join('')}
+              </div>
+            ` : `<p class="small">${state.token ? '친구 목록이 비어 있어요. 초대하기로 친구를 추가해 보세요.' : ''}</p>`}
+          </section>
+        `;
+        return;
+      }
+
+      // Community mode panels
+      const memberListHtml = community ? `
+        <div class="selah-member-pill-list">
+          ${community.members.map((m) => `
+            <button type="button" class="selah-member-pill ${selectedMemberName === m.username ? 'active' : ''}"
+              data-3d-focus-member="${esc(m.username)}">
+              @${esc(m.username)}${m.role === 'owner' ? ' 👑' : ''}
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const selectedActor = actors.find((a) => a.username === selectedMemberName);
+      const selectedSession = community?.sessions?.find((s) => s.id === state.activeSessionId) || community?.sessions?.[0] || null;
+      if (selectedSession) state.activeSessionId = selectedSession.id;
+
+      panelsEl.innerHTML = `
+        <section class="selah-space-card">
+          <h3>🏕️ 커뮤니티 선택 · 만들기 · 참여</h3>
+          ${!state.token ? `
+            <p class="small">누구나 GitHub 또는 BlueCloud 계정으로 로그인해 나만의 3D 커뮤니티를 만들고 친구를 초대할 수 있어요.</p>
+            <div class="selah-invite-actions">
+              <button type="button" class="btn" data-3d-action="open-github">GitHub로 BlueCloud 로그인</button>
+              <button type="button" class="btn secondary" data-3d-action="open-auth">아이디 / Google 로그인</button>
+            </div>
+          ` : `
+            <div class="selah-space-chips">
+              ${communities.map((g) => `
+                <button type="button" class="selah-space-chip ${community?.code === g.code ? 'active' : ''}"
+                  data-3d-select-community="${esc(g.code)}">${esc(g.name)} (${g.members.length})</button>
+              `).join('')}
+              <button type="button" class="selah-space-chip" data-3d-action="refresh">↻ 새로고침</button>
+            </div>
+            <form class="selah-space-form" data-3d-create-form>
+              <input type="text" maxlength="80" required placeholder="새 커뮤니티 이름 (예: 청년부 마태복음)" data-3d-create-name>
+              <button type="submit" class="btn secondary">만들기</button>
+            </form>
+            <form class="selah-space-form" data-3d-join-form>
+              <input type="text" maxlength="1000" required placeholder="초대 링크 또는 코드 붙여넣기" data-3d-join-input>
+              <button type="submit" class="btn secondary">참여</button>
+            </form>
+          `}
+        </section>
+
+        <section class="selah-space-card">
+          ${community ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0">${esc(community.name)}</h3>
+              ${community.myRole === 'owner'
+                ? `<button type="button" class="btn secondary" data-3d-action="create-invite" data-code="${esc(community.code)}">초대 링크 만들기</button>`
+                : ''}
+            </div>
+            ${memberListHtml}
+            ${selectedActor ? `
+              <div class="selah-invite-box" style="margin-bottom:10px">
+                <strong>@${esc(selectedActor.username)}</strong>
+                <span class="small">읽기 완료 ${selectedActor.readCount}장 · ${selectedActor.sharedReflection ? esc(selectedActor.sharedReflection) : '아직 공유한 묵상이 없어요.'}</span>
+              </div>
+            ` : ''}
+            ${state.latestInviteUrl ? `
+              <div class="selah-invite-box">
+                <input type="url" readonly value="${esc(state.latestInviteUrl)}" data-3d-invite-input>
+                <div class="selah-invite-actions">
+                  <button type="button" class="btn" data-3d-action="share-invite">초대 링크 복사 / 공유</button>
+                </div>
+              </div>
+            ` : ''}
+            ${friends.length ? `
+              <p class="small" style="margin-top:10px">내 친구 바로 초대</p>
+              <div class="selah-member-pill-list">
+                ${friends.map((f) => `
+                  <button type="button" class="selah-member-pill" data-3d-invite-friend="${esc(f.username)}">+ @${esc(f.username)} 초대</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${!community.plan ? `
+              <div class="selah-invite-box" style="margin-top:12px">
+                <strong>함께 읽을 말씀 플랜 시작하기</strong>
+                <p class="small">마태복음 1~28장 읽기 일정을 만들고 3D 광장에서 같이 묵상을 나눠보세요.</p>
+                <button type="button" class="btn" data-3d-action="create-default-plan" data-code="${esc(community.code)}">내일부터 마태복음 플랜 시작</button>
+              </div>
+            ` : `
+              <div style="margin-top:12px">
+                <label class="small" for="selah3dSessionSelect"><strong>${esc(community.plan.title)}</strong></label>
+                <select id="selah3dSessionSelect" data-3d-session-select style="margin-top:6px">
+                  ${community.sessions.map((s) => `
+                    <option value="${esc(s.id)}" ${s.id === selectedSession?.id ? 'selected' : ''}>
+                      ${esc(s.date)} · ${esc(s.ref)} (${s.myStatus === 'read' ? '읽음 ✓' : '읽기 전'})
+                    </option>
+                  `).join('')}
+                </select>
+                ${selectedSession ? `
+                  <div class="selah-invite-actions" style="margin-top:8px">
+                    <button type="button" class="btn secondary" data-3d-action="open-passage" data-session="${esc(selectedSession.id)}">📖 본문 펼치기</button>
+                    <button type="button" class="btn ${selectedSession.myStatus === 'read' ? 'ghost' : ''}" data-3d-action="toggle-progress"
+                      data-code="${esc(community.code)}" data-session="${esc(selectedSession.id)}"
+                      data-status="${selectedSession.myStatus === 'read' ? 'unread' : 'read'}">
+                      ${selectedSession.myStatus === 'read' ? '읽음 취소' : '✓ 읽음 표시'}
+                    </button>
+                  </div>
+                  <form data-3d-reflection-form style="margin-top:10px;display:grid;gap:8px">
+                    <textarea maxlength="1200" rows="3" required placeholder="이 말씀에서 받은 은혜를 광장에 나눠보세요…"
+                      data-3d-reflection-text>${esc(selectedSession.myReflection || '')}</textarea>
+                    <div class="selah-invite-actions">
+                      <button type="submit" class="btn">묵상 나누기</button>
+                      ${selectedSession.myReflection ? `<button type="button" class="btn ghost" data-3d-action="unshare-reflection" data-code="${esc(community.code)}" data-session="${esc(selectedSession.id)}">나눔 내리기</button>` : ''}
+                    </div>
+                  </form>
+                  <div style="margin-top:12px;display:grid;gap:8px">
+                    ${(selectedSession.reflections || []).map((r) => `
+                      <div style="padding:10px;border:1px solid var(--line,#e4dfd2);border-radius:10px">
+                        <strong>@${esc(r.username)}</strong>
+                        <p style="margin:4px 0 0;font-size:13px;line-height:1.45">${esc(r.text).replace(/\n/g, '<br>')}</p>
+                      </div>
+                    `).join('') || '<p class="small">아직 나눈 묵상이 없어요. 첫 묵상을 남겨보세요.</p>'}
+                  </div>
+                ` : ''}
+              </div>
+            `}
+          ` : `
+            <h3>🌿 함께 머무는 말씀 공동체</h3>
+            <p class="small">3D 광장은 WePlay처럼 가볍게 아바타로 걸어다니며 멤버들의 묵상과 출석을 한눈에 볼 수 있는 공간이에요. 왼쪽에서 커뮤니티를 만들거나 초대 링크로 들어가 보세요.</p>
+            <button type="button" class="btn secondary" data-3d-action="go-my-space">🌿 내 셀라 공간 보기</button>
+          `}
+        </section>
+      `;
+    }
+
+    // 3D Projection helpers
+    function project(wx, wy, wz, w, h) {
+      const cy = Math.cos(camera.yaw);
+      const sy = Math.sin(camera.yaw);
+      const cp = Math.cos(camera.pitch);
+      const sp = Math.sin(camera.pitch);
+
+      const dx = wx - camera.targetX;
+      const dz = wz - camera.targetZ;
+      const rx = dx * cy - dz * sy;
+      const rz = dx * sy + dz * cy;
+      const ry = wy * cp - rz * sp;
+      const depth = wy * sp + rz * cp + 15.5;
+      if (depth <= 0.8) return null;
+      const fov = Math.min(w, h) * 0.98 * camera.zoom;
+      const scale = fov / depth;
+      return {
+        sx: w * 0.5 + rx * scale,
+        sy: h * 0.56 - ry * scale,
+        scale,
+        depth
+      };
+    }
+
+    function screenToGround(sx, sy, w, h) {
+      // Iterative ray-plane intersection on y = 0 (fast and exact with current yaw/pitch)
+      let gx = camera.targetX;
+      let gz = camera.targetZ;
+      for (let i = 0; i < 6; i++) {
+        const p = project(gx, 0, gz, w, h);
+        if (!p) break;
+        const errX = (sx - p.sx) / Math.max(10, p.scale);
+        const errScreenY = (sy - p.sy) / Math.max(10, p.scale);
+        const errZ = errScreenY / Math.max(0.25, Math.sin(camera.pitch));
+        const cy = Math.cos(camera.yaw);
+        const syYaw = Math.sin(camera.yaw);
+        gx += errX * cy + errZ * syYaw;
+        gz += -errX * syYaw + errZ * cy;
+      }
+      return {
+        x: Math.max(-5.2, Math.min(5.2, gx)),
+        z: Math.max(-5.2, Math.min(5.2, gz))
+      };
+    }
+
+    function drawPoly(pts, fill, stroke = null) {
+      if (pts.some((p) => !p)) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].sx, pts[0].sy);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    function collectBoxFaces(drawList, cx, cy, cz, sx, sy, sz, baseColor) {
+      const hx = sx * 0.5;
+      const hy = sy * 0.5;
+      const hz = sz * 0.5;
+      const corners = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+        [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
+      ].map(([x, y, z]) => ({ x: cx + x, y: cy + y, z: cz + z }));
+
+      const faces = [
+        { idx: [3, 2, 6, 7], shade: 1.08, nx: 0, nz: 0, ny: 1 }, // top
+        { idx: [4, 5, 6, 7], shade: 0.94, nx: 0, nz: 1, ny: 0 }, // front
+        { idx: [1, 0, 3, 2], shade: 0.84, nx: 0, nz: -1, ny: 0 }, // back
+        { idx: [5, 1, 2, 6], shade: 0.89, nx: 1, nz: 0, ny: 0 }, // right
+        { idx: [0, 4, 7, 3], shade: 0.78, nx: -1, nz: 0, ny: 0 } // left
+      ];
+
+      const camDirX = -Math.sin(camera.yaw);
+      const camDirZ = -Math.cos(camera.yaw);
+
+      for (const face of faces) {
+        if (face.ny === 0 && face.nx * camDirX + face.nz * camDirZ < -0.15) continue;
+        const pts = face.idx.map((i) => corners[i]);
+        const avgDepth = pts.reduce((sum, pt) => sum + ((pt.x - camera.targetX) * Math.sin(camera.yaw) + (pt.z - camera.targetZ) * Math.cos(camera.yaw)) * Math.cos(camera.pitch) + pt.y * Math.sin(camera.pitch), 0) / pts.length;
+        drawList.push({
+          depth: avgDepth,
+          render(w, h) {
+            const proj = pts.map((pt) => project(pt.x, pt.y, pt.z, w, h));
+            drawPoly(proj, shadeColor(baseColor, face.shade), 'rgba(20,25,20,0.08)');
+          }
+        });
+      }
+    }
+
+    function addSphereItem(drawList, wx, wy, wz, radius, color, highlight = true) {
+      const centerDepth = ((wx - camera.targetX) * Math.sin(camera.yaw) + (wz - camera.targetZ) * Math.cos(camera.yaw)) * Math.cos(camera.pitch) + wy * Math.sin(camera.pitch);
+      drawList.push({
+        depth: centerDepth,
+        render(w, h) {
+          const p = project(wx, wy, wz, w, h);
+          if (!p) return;
+          const r = radius * p.scale;
+          const grad = ctx.createRadialGradient(p.sx - r * 0.28, p.sy - r * 0.3, r * 0.1, p.sx, p.sy, r);
+          grad.addColorStop(0, highlight ? shadeColor(color, 1.24) : color);
+          grad.addColorStop(0.7, color);
+          grad.addColorStop(1, shadeColor(color, 0.72));
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+      });
+    }
+
+    function addTree(drawList, wx, wz, scale = 1, blossom = false) {
+      collectBoxFaces(drawList, wx, 0.45 * scale, wz, 0.34 * scale, 0.9 * scale, 0.34 * scale, '#7c583c');
+      addSphereItem(drawList, wx, 1.15 * scale, wz, 0.72 * scale, '#4f8259');
+      addSphereItem(drawList, wx - 0.28 * scale, 1.45 * scale, wz + 0.16 * scale, 0.54 * scale, '#619668');
+      addSphereItem(drawList, wx + 0.28 * scale, 1.38 * scale, wz - 0.14 * scale, 0.5 * scale, '#477851');
+      if (blossom) {
+        addSphereItem(drawList, wx + 0.22 * scale, 1.62 * scale, wz + 0.24 * scale, 0.14 * scale, '#f4b6c2');
+        addSphereItem(drawList, wx - 0.32 * scale, 1.32 * scale, wz - 0.22 * scale, 0.12 * scale, '#f8d29d');
+      }
+    }
+
+    function addAvatar(drawList, actor, isSelf, now) {
+      const bob = Math.abs(Math.sin(actor.walkPhase)) * 0.08;
+      const swing = Math.sin(actor.walkPhase) * 0.14;
+      const depth = ((actor.x - camera.targetX) * Math.sin(camera.yaw) + (actor.z - camera.targetZ) * Math.cos(camera.yaw)) * Math.cos(camera.pitch) + (0.6 + bob) * Math.sin(camera.pitch);
+      const color = isSelf ? avatarPrefs.color : actor.color;
+      const accessory = isSelf ? avatarPrefs.accessory : actor.accessory;
+      const name = isSelf ? (state.username ? `@${state.username}` : '나 (Guest)') : `@${actor.username}`;
+
+      drawList.push({
+        depth,
+        render(w, h) {
+          const base = project(actor.x, 0.02, actor.z, w, h);
+          const body = project(actor.x, 0.52 + bob, actor.z, w, h);
+          const head = project(actor.x, 1.04 + bob, actor.z, w, h);
+          if (!base || !body || !head) return;
+
+          // Ground shadow
+          ctx.beginPath();
+          ctx.ellipse(base.sx, base.sy, 0.34 * base.scale, 0.18 * base.scale, 0, 0, Math.PI * 2);
+          ctx.fillStyle = isSelf ? 'rgba(52,76,58,0.28)' : 'rgba(20,25,20,0.22)';
+          ctx.fill();
+
+          if (isSelf) {
+            ctx.beginPath();
+            ctx.ellipse(base.sx, base.sy, 0.46 * base.scale, 0.24 * base.scale, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+
+          // Legs
+          const legR = 0.09 * body.scale;
+          ctx.fillStyle = '#333a35';
+          ctx.beginPath();
+          ctx.ellipse(base.sx - 0.11 * base.scale, base.sy - 0.12 * base.scale - swing * 12, legR, legR * 1.4, 0, 0, Math.PI * 2);
+          ctx.ellipse(base.sx + 0.11 * base.scale, base.sy - 0.12 * base.scale + swing * 12, legR, legR * 1.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Torso (pill / rounded WePlay body)
+          const torsoW = 0.28 * body.scale;
+          const torsoH = 0.33 * body.scale;
+          const torsoGrad = ctx.createLinearGradient(body.sx - torsoW, body.sy - torsoH, body.sx + torsoW, body.sy + torsoH);
+          torsoGrad.addColorStop(0, shadeColor(color, 1.18));
+          torsoGrad.addColorStop(1, shadeColor(color, 0.78));
+          ctx.beginPath();
+          ctx.ellipse(body.sx, body.sy, torsoW, torsoH, 0, 0, Math.PI * 2);
+          ctx.fillStyle = torsoGrad;
+          ctx.fill();
+
+          // Arms
+          ctx.fillStyle = shadeColor(color, 0.92);
+          ctx.beginPath();
+          ctx.ellipse(body.sx - torsoW * 1.05, body.sy + swing * 14, 0.085 * body.scale, 0.16 * body.scale, 0.2, 0, Math.PI * 2);
+          ctx.ellipse(body.sx + torsoW * 1.05, body.sy - swing * 14, 0.085 * body.scale, 0.16 * body.scale, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Head
+          const hr = 0.29 * head.scale;
+          const headGrad = ctx.createRadialGradient(head.sx - hr * 0.25, head.sy - hr * 0.3, hr * 0.1, head.sx, head.sy, hr);
+          headGrad.addColorStop(0, '#fff4e6');
+          headGrad.addColorStop(1, '#f3d6b8');
+          ctx.beginPath();
+          ctx.arc(head.sx, head.sy, hr, 0, Math.PI * 2);
+          ctx.fillStyle = headGrad;
+          ctx.fill();
+
+          // Eyes & cheeks
+          const blink = Math.sin(now * 0.002 + actor.homeX || 0) > 0.985;
+          ctx.fillStyle = '#252924';
+          if (blink) {
+            ctx.fillRect(head.sx - hr * 0.36, head.sy - hr * 0.04, hr * 0.18, 2);
+            ctx.fillRect(head.sx + hr * 0.18, head.sy - hr * 0.04, hr * 0.18, 2);
+          } else {
+            ctx.beginPath();
+            ctx.arc(head.sx - hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
+            ctx.arc(head.sx + hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(235,130,120,0.42)';
+          ctx.beginPath();
+          ctx.arc(head.sx - hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
+          ctx.arc(head.sx + hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Accessory
+          if (accessory === 'sprout') {
+            ctx.strokeStyle = '#4f8259';
+            ctx.lineWidth = Math.max(1.5, hr * 0.12);
+            ctx.beginPath();
+            ctx.moveTo(head.sx, head.sy - hr * 0.92);
+            ctx.quadraticCurveTo(head.sx + hr * 0.12, head.sy - hr * 1.35, head.sx + hr * 0.32, head.sy - hr * 1.35);
+            ctx.stroke();
+            ctx.fillStyle = '#6db577';
+            ctx.beginPath();
+            ctx.ellipse(head.sx + hr * 0.3, head.sy - hr * 1.35, hr * 0.24, hr * 0.12, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (accessory === 'halo') {
+            ctx.strokeStyle = '#f6c453';
+            ctx.lineWidth = Math.max(2, hr * 0.12);
+            ctx.beginPath();
+            ctx.ellipse(head.sx, head.sy - hr * 1.24, hr * 0.55, hr * 0.18, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (accessory === 'cap') {
+            ctx.fillStyle = shadeColor(color, 0.72);
+            ctx.beginPath();
+            ctx.arc(head.sx, head.sy - hr * 0.25, hr * 1.02, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(head.sx - hr * 0.2, head.sy - hr * 0.36, hr * 1.25, hr * 0.18);
+          } else if (accessory === 'ribbon') {
+            ctx.fillStyle = '#e56b6f';
+            ctx.beginPath();
+            ctx.ellipse(head.sx - hr * 0.22, head.sy - hr * 0.96, hr * 0.22, hr * 0.13, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(head.sx + hr * 0.22, head.sy - hr * 0.96, hr * 0.22, hr * 0.13, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Hitbox registration for clicking other avatars
+          if (!isSelf) {
+            interactiveObjects.push({
+              sx: head.sx,
+              sy: body.sy,
+              radius: hr * 2.2,
+              onClick: () => {
+                selectedMemberName = actor.username;
+                player.tx = Math.max(-5, Math.min(5, actor.x + 0.7));
+                player.tz = Math.max(-5, Math.min(5, actor.z + 0.7));
+                renderPanels();
+              }
+            });
+          }
+
+          // Nameplate
+          ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+          const textW = ctx.measureText(name).width + 14;
+          const labelY = head.sy + hr + 16;
+          ctx.fillStyle = isSelf ? 'rgba(52,76,58,0.88)' : 'rgba(255,254,250,0.88)';
+          ctx.beginPath();
+          ctx.roundRect(head.sx - textW * 0.5, labelY - 11, textW, 20, 10);
+          ctx.fill();
+          ctx.fillStyle = isSelf ? '#ffffff' : '#20251f';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(name, head.sx, labelY - 1);
+
+          // Speech / Emote bubble
+          if (actor.bubble && now < actor.bubbleUntil) {
+            ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+            const bw = Math.min(200, ctx.measureText(actor.bubble).width + 18);
+            const by = head.sy - hr * 1.65 - 16;
+            ctx.fillStyle = 'rgba(255,255,255,0.96)';
+            ctx.strokeStyle = 'rgba(32,37,31,0.14)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(head.sx - bw * 0.5, by - 14, bw, 26, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#20251f';
+            ctx.fillText(actor.bubble, head.sx, by - 1, bw - 12);
+          }
+        }
+      });
+    }
+
+    function updateActors(dt, now) {
+      // Player keyboard movement
+      let kx = 0;
+      let kz = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) kz -= 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) kz += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) kx -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) kx += 1;
+      if (kx !== 0 || kz !== 0) {
+        const cy = Math.cos(camera.yaw);
+        const sy = Math.sin(camera.yaw);
+        const wx = kx * cy + kz * sy;
+        const wz = -kx * sy + kz * cy;
+        const len = Math.hypot(wx, wz) || 1;
+        player.tx = Math.max(-5.1, Math.min(5.1, player.x + (wx / len) * 2.4 * dt));
+        player.tz = Math.max(-5.1, Math.min(5.1, player.z + (wz / len) * 2.4 * dt));
+      }
+
+      const pdx = player.tx - player.x;
+      const pdz = player.tz - player.z;
+      const pdist = Math.hypot(pdx, pdz);
+      if (pdist > 0.05) {
+        const step = Math.min(pdist, 3.3 * dt);
+        player.x += (pdx / pdist) * step;
+        player.z += (pdz / pdist) * step;
+        player.walkPhase += dt * 11;
+      } else {
+        player.walkPhase = 0;
+      }
+      camera.targetX += (player.x * 0.35 - camera.targetX) * Math.min(1, dt * 4);
+      camera.targetZ += (player.z * 0.35 - camera.targetZ) * Math.min(1, dt * 4);
+
+      for (const actor of actors) {
+        if (now > actor.nextMoveAt) {
+          actor.nextMoveAt = now + 2600 + Math.random() * 3400;
+          const angle = Math.random() * Math.PI * 2;
+          const r = Math.random() * 1.25;
+          actor.tx = Math.max(-4.8, Math.min(4.8, actor.homeX + Math.cos(angle) * r));
+          actor.tz = Math.max(-4.8, Math.min(4.8, actor.homeZ + Math.sin(angle) * r));
+        }
+        const dx = actor.tx - actor.x;
+        const dz = actor.tz - actor.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.05) {
+          const step = Math.min(d, 1.2 * dt);
+          actor.x += (dx / d) * step;
+          actor.z += (dz / d) * step;
+          actor.walkPhase += dt * 7;
+        } else {
+          actor.walkPhase = 0;
+        }
+      }
+    }
+
+    function renderScene(now) {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width));
+      const h = Math.max(300, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      interactiveObjects = [];
+      const drawList = [];
+
+      // Floating island base & ground deck
+      collectBoxFaces(drawList, 0, -0.35, 0, 11.4, 0.7, 11.4, mode === 'my-space' ? '#8ca886' : '#9ab293');
+      collectBoxFaces(drawList, 0, -0.02, 0, 10.6, 0.12, 10.6, mode === 'my-space' ? '#cfe0c4' : '#e6dfd0');
+
+      if (mode === 'my-space') {
+        // Wooden meditation deck
+        collectBoxFaces(drawList, 0, 0.08, 0.8, 3.6, 0.14, 2.8, '#b58d63');
+        // Scripture stand
+        collectBoxFaces(drawList, -0.9, 0.48, 0.4, 0.65, 0.72, 0.45, '#8c6239');
+        collectBoxFaces(drawList, -0.9, 0.88, 0.4, 0.75, 0.12, 0.55, '#f7f3e8');
+        // Growing streak tree (scales with attendanceCount)
+        const treeScale = Math.min(1.65, 0.85 + (state.attendanceCount || 0) * 0.04);
+        addTree(drawList, 0, -2.0, treeScale, (state.attendanceCount || 0) >= 3);
+        addTree(drawList, -3.6, -3.4, 0.9, false);
+        addTree(drawList, 3.8, -3.1, 0.85, true);
+        // Community portal archway
+        collectBoxFaces(drawList, 3.2, 0.85, 0.8, 0.28, 1.7, 0.28, '#5f7d65');
+        collectBoxFaces(drawList, 3.2, 0.85, 2.4, 0.28, 1.7, 0.28, '#5f7d65');
+        collectBoxFaces(drawList, 3.2, 1.75, 1.6, 0.34, 0.28, 2.0, '#344c3a');
+        addSphereItem(drawList, 3.2, 0.95, 1.6, 0.42 + Math.sin(now * 0.004) * 0.04, '#88c999');
+
+        const gateProj = project(3.2, 1.1, 1.6, w, h);
+        if (gateProj) {
+          interactiveObjects.push({
+            sx: gateProj.sx,
+            sy: gateProj.sy,
+            radius: 0.7 * gateProj.scale,
+            onClick: () => setMode('community')
+          });
+        }
+      } else {
+        // Community central fellowship deck & glowing table / campfire
+        collectBoxFaces(drawList, 0, 0.07, 0, 4.4, 0.12, 4.4, '#d3c8b4');
+        collectBoxFaces(drawList, 0, 0.38, 0, 1.35, 0.55, 1.35, '#8e6743');
+        addSphereItem(drawList, 0, 0.88 + Math.sin(now * 0.005) * 0.05, 0, 0.26, '#f6b94e');
+        // Wooden benches
+        collectBoxFaces(drawList, 0, 0.24, -1.9, 1.8, 0.32, 0.48, '#a47952');
+        collectBoxFaces(drawList, -1.9, 0.24, 0, 0.48, 0.32, 1.8, '#a47952');
+        collectBoxFaces(drawList, 1.9, 0.24, 0, 0.48, 0.32, 1.8, '#a47952');
+        // Corner trees & lantern posts
+        addTree(drawList, -3.9, -3.7, 1.1, true);
+        addTree(drawList, 3.9, -3.8, 1.0, false);
+        addTree(drawList, -4.0, 3.4, 0.95, false);
+        collectBoxFaces(drawList, 3.9, 0.75, 3.5, 0.16, 1.4, 0.16, '#46534b');
+        addSphereItem(drawList, 3.9, 1.55, 3.5, 0.2, '#ffe082');
+      }
+
+      // Ground walk ripple
+      if (groundRipple && now < groundRipple.until) {
+        const p = project(groundRipple.x, 0.05, groundRipple.z, w, h);
+        if (p) {
+          drawList.push({
+            depth: p.depth - 0.1,
+            render() {
+              const t = 1 - (groundRipple.until - now) / 550;
+              ctx.beginPath();
+              ctx.ellipse(p.sx, p.sy, (0.22 + t * 0.35) * p.scale, (0.12 + t * 0.18) * p.scale, 0, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(52, 76, 58, ${Math.max(0, 1 - t)})`;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          });
+        }
+      }
+
+      addAvatar(drawList, player, true, now);
+      for (const actor of actors) addAvatar(drawList, actor, false, now);
+
+      drawList.sort((a, b) => b.depth - a.depth);
+      for (const item of drawList) item.render(w, h);
+    }
+
+    function loop(now) {
+      if (destroyed) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      if (!paused) {
+        updateActors(dt, now);
+        renderScene(now);
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // Event wiring
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragStartYaw = camera.yaw;
+      dragStartPitch = camera.pitch;
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 6) dragMoved = true;
+      if (dragMoved) {
+        camera.yaw = dragStartYaw + dx * 0.008;
+        camera.pitch = Math.max(0.32, Math.min(0.95, dragStartPitch + dy * 0.005));
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (dragMoved) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      for (let i = interactiveObjects.length - 1; i >= 0; i--) {
+        const hit = interactiveObjects[i];
+        if (Math.hypot(sx - hit.sx, sy - hit.sy) <= Math.max(24, hit.radius)) {
+          hit.onClick();
+          return;
+        }
+      }
+
+      const pt = screenToGround(sx, sy, rect.width, rect.height);
+      player.tx = pt.x;
+      player.tz = pt.z;
+      groundRipple = { x: pt.x, z: pt.z, until: performance.now() + 550 };
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camera.zoom = Math.max(0.75, Math.min(1.55, camera.zoom - Math.sign(e.deltaY) * 0.06));
+    }, { passive: false });
+
+    const onKeyDown = (e) => {
+      if (paused || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      keys.add(e.code);
+    };
+    const onKeyUp = (e) => keys.delete(e.code);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      showBubble(msg, 4800);
+      chatInput.value = '';
+    });
+
+    container.addEventListener('click', (e) => {
+      const emoteBtn = e.target.closest('[data-3d-emote]');
+      if (emoteBtn) {
+        showBubble(emoteBtn.dataset['3dEmote'], 2800);
+        return;
+      }
+
+      const colorBtn = e.target.closest('[data-3d-color]');
+      if (colorBtn) {
+        avatarPrefs.color = colorBtn.dataset['3dColor'];
+        saveAvatarPrefs(avatarPrefs);
+        renderPopovers();
+        return;
+      }
+
+      const accBtn = e.target.closest('[data-3d-acc]');
+      if (accBtn) {
+        avatarPrefs.accessory = accBtn.dataset['3dAcc'];
+        saveAvatarPrefs(avatarPrefs);
+        renderPopovers();
+        return;
+      }
+
+      const selectComm = e.target.closest('[data-3d-select-community]');
+      if (selectComm) {
+        state.activeCommunityCode = selectComm.dataset['3dSelectCommunity'];
+        setMode('community');
+        callbacks.onSelectCommunity?.(state.activeCommunityCode);
+        return;
+      }
+
+      const focusMember = e.target.closest('[data-3d-focus-member]');
+      if (focusMember) {
+        selectedMemberName = focusMember.dataset['3dFocusMember'];
+        const actor = actors.find((a) => a.username === selectedMemberName);
+        if (actor) {
+          player.tx = Math.max(-5, Math.min(5, actor.x + 0.6));
+          player.tz = Math.max(-5, Math.min(5, actor.z + 0.6));
+        }
+        renderPanels();
+        return;
+      }
+
+      const inviteFriend = e.target.closest('[data-3d-invite-friend]');
+      if (inviteFriend) {
+        callbacks.onInviteFriend?.(inviteFriend.dataset['3dInviteFriend'], currentCommunity()?.code || '');
+        return;
+      }
+
+      const actionEl = e.target.closest('[data-3d-action]');
+      if (!actionEl) return;
+      const action = actionEl.dataset['3dAction'];
+
+      if (action === 'reset-cam') {
+        camera.yaw = 0.62;
+        camera.pitch = 0.56;
+        camera.zoom = 1;
+      } else if (action === 'toggle-avatar') {
+        activePopover = activePopover === 'avatar' ? '' : 'avatar';
+        renderPopovers();
+      } else if (action === 'toggle-invite') {
+        activePopover = activePopover === 'invite' ? '' : 'invite';
+        renderPopovers();
+      } else if (action === 'close-popover') {
+        activePopover = '';
+        renderPopovers();
+      } else if (action === 'open-auth') {
+        callbacks.onOpenAuth?.();
+      } else if (action === 'open-github') {
+        callbacks.onGithubLogin?.();
+      } else if (action === 'go-community') {
+        setMode('community');
+      } else if (action === 'go-my-space') {
+        setMode('my-space');
+      } else if (action === 'go-reading') {
+        callbacks.onOpenReadingMode?.();
+      } else if (action === 'refresh') {
+        callbacks.onRefresh?.();
+      } else if (action === 'create-invite') {
+        callbacks.onCreateInvite?.(actionEl.dataset.code);
+      } else if (action === 'share-invite') {
+        callbacks.onShareInvite?.(state.latestInviteUrl);
+      } else if (action === 'copy-friend-url') {
+        callbacks.onCopyUrl?.(actionEl.dataset.url);
+      } else if (action === 'create-default-plan') {
+        callbacks.onCreateDefaultPlan?.(actionEl.dataset.code);
+      } else if (action === 'open-passage') {
+        callbacks.onOpenPassage?.(actionEl.dataset.session);
+      } else if (action === 'toggle-progress') {
+        callbacks.onToggleProgress?.(actionEl.dataset.code, actionEl.dataset.session, actionEl.dataset.status);
+      } else if (action === 'unshare-reflection') {
+        callbacks.onUnshareReflection?.(actionEl.dataset.code, actionEl.dataset.session);
+      }
+    });
+
+    container.addEventListener('change', (e) => {
+      if (e.target.matches('[data-3d-session-select]')) {
+        state.activeSessionId = e.target.value;
+        renderPanels();
+      }
+    });
+
+    container.addEventListener('submit', (e) => {
+      if (e.target.matches('[data-3d-create-form]')) {
+        e.preventDefault();
+        const name = e.target.querySelector('[data-3d-create-name]')?.value.trim();
+        if (name) callbacks.onCreateCommunity?.(name);
+      } else if (e.target.matches('[data-3d-join-form]')) {
+        e.preventDefault();
+        const raw = e.target.querySelector('[data-3d-join-input]')?.value.trim();
+        if (raw) callbacks.onJoinCommunity?.(raw);
+      } else if (e.target.matches('[data-3d-reflection-form]')) {
+        e.preventDefault();
+        const community = currentCommunity();
+        const text = e.target.querySelector('[data-3d-reflection-text]')?.value.trim();
+        if (community && state.activeSessionId && text) {
+          callbacks.onShareReflection?.(community.code, state.activeSessionId, text);
+        }
+      }
+    });
+
+    function showBubble(text, ms = 3600) {
+      player.bubble = String(text || '').slice(0, 60);
+      player.bubbleUntil = performance.now() + ms;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode === 'my-space' ? 'my-space' : 'community';
+      syncActors();
+      refreshHUD();
+      renderPopovers();
+      renderPanels();
+      callbacks.onModeChange?.(mode);
+    }
+
+    function setState(patch = {}) {
+      state = { ...state, ...patch };
+      syncActors();
+      refreshHUD();
+      renderPopovers();
+      renderPanels();
+    }
+
+    function pause() {
+      paused = true;
+    }
+
+    function resume() {
+      paused = false;
+      lastTime = performance.now();
+    }
+
+    function destroy() {
+      destroyed = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    }
+
+    syncActors();
+    refreshHUD();
+    renderPopovers();
+    renderPanels();
+    rafId = requestAnimationFrame(loop);
+
+    return {
+      setMode,
+      setState,
+      showBubble,
+      pause,
+      resume,
+      destroy,
+      getMode: () => mode
+    };
+  }
+
+  global.SelahCommunity3D = { create, OUTFIT_COLORS, ACCESSORIES };
+})(window);

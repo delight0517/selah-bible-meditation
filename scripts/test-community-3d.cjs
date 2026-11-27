@@ -1,0 +1,52 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+// 1. Validate selah-community-3d.js syntax & public API
+const engineSrc = read('assets/selah-community-3d.js');
+const sandbox = {
+  window: {},
+  localStorage: { getItem: () => null, setItem: () => {} },
+  performance: { now: () => 0 },
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame: () => {},
+  document: { activeElement: null },
+};
+sandbox.window = sandbox;
+vm.runInNewContext(engineSrc, sandbox, { filename: 'assets/selah-community-3d.js' });
+assert.equal(typeof sandbox.SelahCommunity3D?.create, 'function', 'SelahCommunity3D.create must be exported');
+assert.ok(Array.isArray(sandbox.SelahCommunity3D.OUTFIT_COLORS) && sandbox.SelahCommunity3D.OUTFIT_COLORS.length >= 4);
+assert.ok(Array.isArray(sandbox.SelahCommunity3D.ACCESSORIES) && sandbox.SelahCommunity3D.ACCESSORIES.length >= 4);
+
+// 2. Validate index.html integration (tabs, 3D mount, GitHub login, hash token)
+const indexHtml = read('index.html');
+assert.match(indexHtml, /id="selahModeBar"/, 'index.html must include mode bar');
+assert.match(indexHtml, /id="selahCommunityAppView"/, 'index.html must include 3D community view mount');
+assert.match(indexHtml, /id="githubLoginButton"/, 'index.html must include GitHub login button');
+assert.match(indexHtml, /\/api\/auth\/github\?/, 'index.html must trigger BlueCloud GitHub OAuth');
+assert.match(indexHtml, /selahAuthToken/, 'index.html must consume selahAuthToken from OAuth redirect');
+assert.match(indexHtml, /assets\/selah-community-3d\.js/, 'index.html must load selah-community-3d.js');
+assert.match(indexHtml, /styles\/selah-community-3d\.css/, 'index.html must load selah-community-3d.css');
+
+// 3. Validate standalone web community.html
+const communityHtml = read('community.html');
+assert.match(communityHtml, /id="communityStageMount"/, 'community.html must mount 3D stage');
+assert.match(communityHtml, /id="githubLoginButton"/, 'community.html must include GitHub login button');
+assert.match(communityHtml, /selahAuthToken/, 'community.html must handle OAuth return token');
+assert.match(communityHtml, /selahCommunity/, 'community.html must support community invite URLs');
+assert.match(communityHtml, /SelahCommunity3D\.create/, 'community.html must instantiate SelahCommunity3D');
+
+// 4. Validate mobile/www parity copies
+for (const rel of ['community.html', 'styles/selah-community-3d.css', 'assets/selah-community-3d.js', 'index.html']) {
+  const rootBytes = read(rel).replace(/\r\n/g, '\n');
+  const mobileBytes = read(path.join('mobile/www', rel)).replace(/\r\n/g, '\n');
+  assert.equal(mobileBytes, rootBytes, `mobile/www/${rel} must match ${rel}`);
+}
+
+console.log('test-community-3d.cjs ok');
