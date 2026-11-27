@@ -48,6 +48,9 @@ assert.match(engineSrc, /data-3d-block-stage/, 'selah-community-3d.js must rende
 assert.match(engineSrc, /data-3d-profile-form/, 'selah-community-3d.js must include nickname & avatar profile form');
 assert.match(indexHtml, /\/account\/nickname/, 'index.html must sync nickname with BlueCloud');
 assert.match(communityHtml, /\/account\/avatar/, 'community.html must sync avatar with BlueCloud');
+assert.match(engineSrc, /data-3d-wall-form/, 'selah-community-3d.js must include 3D Prayer & Memo Wall board');
+assert.match(indexHtml, /\/prayer-wall/, 'index.html must integrate /prayer-wall');
+assert.match(communityHtml, /\/prayer-wall/, 'community.html must integrate /prayer-wall');
 
 // 4. Validate mobile/www parity copies
 for (const rel of ['community.html', 'styles/selah-community-3d.css', 'assets/selah-community-3d.js', 'index.html']) {

@@ -1,8 +1,8 @@
 {
   "appId": "selah",
-  "version": "1.0.42",
-  "build": 133,
+  "version": "1.0.44",
+  "build": 135,
   "dataContractVersion": 1,
   "canonicalUrl": "https://delight0517.github.io/selah-bible-meditation/",
-  "description": "Selah 3D Community & My Space with customizable nickname & profile picture across Selah, web, and Focus Fence"
+  "description": "Selah 3D Community & My Space with 3D Prayer/Memo Bulletin Board, customizable profile, growing garden, and GitHub login"
 }

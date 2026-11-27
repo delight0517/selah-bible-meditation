@@ -477,6 +477,64 @@
   background: #1b1f23;
 }
 
+.selah-board-popover {
+  width: min(410px, calc(100% - 24px));
+}
+
+.selah-sticky-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.selah-sticky-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: #20251f;
+  border: 1px solid rgba(32, 37, 31, 0.12);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+  display: grid;
+  gap: 6px;
+}
+
+.selah-sticky-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.selah-sticky-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.selah-sticky-author img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.selah-sticky-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.selah-sticky-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
 @media (max-width: 720px) {
   .selah-3d-stage {
     height: clamp(360px, 56dvh, 520px);

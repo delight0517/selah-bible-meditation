@@ -908,7 +908,7 @@ function renderCommunityDetail(){
 async function loadCommunities(openCode=""){
  if(!token){selahCommunities=[];activeCommunityCode="";renderCommunityList();window.syncSelahCommunity3D?.();return}
  $("communityStatus").textContent=t("communityLoading");
- try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.();loadDetoxEndurance()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
+ try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.();loadDetoxEndurance();loadPrayerWall()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
 }
 async function createCommunity(event){event.preventDefault();if(!token){$("accountBtn").click();return}const name=$("communityName").value.trim();if(!name)return;const button=event.submitter||event.currentTarget.querySelector("button");button.disabled=true;try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});$("communityName").value="";await loadCommunities(data.community.code);$("communityStatus").textContent=t("communityCreateSuccess")}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}finally{button.disabled=false}}
 function parseCommunityInvite(raw){try{const url=new URL(raw.trim());return{code:url.searchParams.get("selahCommunity")||"",invite:url.searchParams.get("selahInvite")||""}}catch{const [code,invite]=raw.trim().split(":");return{code:code||"",invite:invite||""}}}
@@ -1156,6 +1156,54 @@ async function saveSelahProfile({nickname,avatarDataUrl}={}){
  }
  window.syncSelahCommunity3D?.();
 }
+let selahWallNotes=JSON.parse(localStorage.getItem("selah.prayerWall.v1")||"[]");
+async function loadPrayerWall(){
+ if(!token){selahWallNotes=JSON.parse(localStorage.getItem("selah.prayerWall.v1")||"[]");window.syncSelahCommunity3D?.();return}
+ try{
+  const code=activeCommunityCode||selahCommunities[0]?.code||"";
+  const res=await request("/prayer-wall?communityCode="+encodeURIComponent(code));
+  selahWallNotes=res.notes||[];
+  window.syncSelahCommunity3D?.();
+ }catch{}
+}
+async function postPrayerWallNote({text,category,color,communityCode}={}){
+ if(!text)return;
+ if(!token){
+  const localNote={id:"local-"+crypto.randomUUID(),communityCode:communityCode||"",username:username||"guest",nickname:selahNickname||"나",avatar:selahAvatar||null,category:category||"기도제목",color:color||"#fff3b0",text,amenCount:0,myAmen:false,isMine:true,createdAt:new Date().toISOString()};
+  selahWallNotes=[localNote,...selahWallNotes].slice(0,40);
+  localStorage.setItem("selah.prayerWall.v1",JSON.stringify(selahWallNotes));
+  window.syncSelahCommunity3D?.();toast("게시판에 메모를 붙였어요.");return;
+ }
+ try{
+  const res=await request("/prayer-wall",{method:"POST",body:JSON.stringify({text,category,color,communityCode})});
+  selahWallNotes=[res.note,...selahWallNotes];
+  window.syncSelahCommunity3D?.();toast("3D 게시판에 메모를 붙였어요.");
+ }catch(err){toast(err.message||"메모를 올리지 못했어요.")}
+}
+async function amenPrayerWallNote(noteId,communityCode){
+ if(!token){
+  selahWallNotes=selahWallNotes.map(n=>n.id===noteId?{...n,myAmen:!n.myAmen,amenCount:(n.amenCount||0)+(n.myAmen?-1:1)}:n);
+  localStorage.setItem("selah.prayerWall.v1",JSON.stringify(selahWallNotes));
+  window.syncSelahCommunity3D?.();return;
+ }
+ try{
+  const res=await request("/prayer-wall/"+encodeURIComponent(noteId)+"/amen",{method:"POST",body:JSON.stringify({communityCode})});
+  selahWallNotes=selahWallNotes.map(n=>n.id===noteId?res.note:n);
+  window.syncSelahCommunity3D?.();
+ }catch(err){toast(err.message||"아멘 처리에 실패했어요.")}
+}
+async function deletePrayerWallNote(noteId,communityCode){
+ if(!token){
+  selahWallNotes=selahWallNotes.filter(n=>n.id!==noteId);
+  localStorage.setItem("selah.prayerWall.v1",JSON.stringify(selahWallNotes));
+  window.syncSelahCommunity3D?.();return;
+ }
+ try{
+  await request("/prayer-wall/"+encodeURIComponent(noteId)+"?communityCode="+encodeURIComponent(communityCode||""),{method:"DELETE"});
+  selahWallNotes=selahWallNotes.filter(n=>n.id!==noteId);
+  window.syncSelahCommunity3D?.();toast("메모를 내렸어요.");
+ }catch(err){toast(err.message||"메모를 내리지 못했어요.")}
+}
 (function(){
  const mount=$("selahCommunityAppView"),modeBar=$("selahModeBar");
  if(!mount||!modeBar||!window.SelahCommunity3D)return;
@@ -1166,12 +1214,15 @@ async function saveSelahProfile({nickname,avatarDataUrl}={}){
    onOpenAuth:()=>$("accountBtn").click(),
    onGithubLogin:startGithubAuth,
    onOpenReadingMode:()=>setSelahAppMode("reading"),
-   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance()]),
+   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance(),loadPrayerWall()]),
    onStartDetoxEndurance:startDetoxEndurance,
    onResetDetoxEndurance:resetDetoxEndurance,
    onToggleBlockStage:toggleDetoxBlockStage,
    onSaveProfile:saveSelahProfile,
-   onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.()},
+   onPostWallNote:postPrayerWallNote,
+   onAmenWallNote:amenPrayerWallNote,
+   onDeleteWallNote:deletePrayerWallNote,
+   onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();loadPrayerWall();window.syncSelahCommunity3D?.()},
    onModeChange:m=>{currentAppMode=m;$("selahTabMySpace").setAttribute("aria-selected",String(m==="my-space"));$("selahTabCommunity").setAttribute("aria-selected",String(m==="community"))},
    async onCreateCommunity(name){try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});await loadCommunities(data.community.code);toast(t("communityCreateSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},
    async onJoinCommunity(raw){const {code,invite}=parseCommunityInvite(raw);if(!/^[A-Z0-9]{6,16}$/i.test(code)||!/^[A-Za-z0-9_-]{16,128}$/.test(invite)){toast(t("communityInviteInvalid"));return}try{await request("/selah-communities/"+encodeURIComponent(code)+"/join",{method:"POST",body:JSON.stringify({invite})});await loadCommunities(code.toUpperCase());toast(t("communityJoinSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},
@@ -1201,6 +1252,7 @@ async function saveSelahProfile({nickname,avatarDataUrl}={}){
    reflectionCount:Array.isArray(db.reflections)?db.reflections.length:0,
    currentPassageRef:currentPassage?.()?.ref||"",
    latestInviteUrl:latestCommunityInvite?.url||"",
+   wallNotes:selahWallNotes,
    detoxEndurance:selahDetoxEndurance,
    memberEnduranceMap:selahMemberEnduranceMap
   });

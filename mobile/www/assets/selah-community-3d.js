@@ -96,6 +96,7 @@
       reflectionCount: 0,
       currentPassageRef: '마태복음 1장',
       latestInviteUrl: '',
+      wallNotes: [],
       detoxEndurance: { active: false, startedAt: null, days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'none', resetCount: 0, bestDurationMs: 0 },
       memberEnduranceMap: {}
     };
@@ -147,6 +148,7 @@
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="reset-cam" title="시점 초기화">🧭 시점</button>
             </div>
             <div class="selah-hud-cluster">
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-board">📌 게시판</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-avatar">🎨 아바타</button>
               <button type="button" class="selah-pill selah-pill-btn primary" data-3d-action="toggle-invite">✉️ 초대하기</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="open-auth" data-3d-auth-chip>BlueCloud 로그인</button>
@@ -155,6 +157,7 @@
           <div class="selah-hint-chip">바닥 클릭 또는 WASD 이동 · 드래그로 3D 회전</div>
           <div class="selah-stage-popover" data-3d-popover="avatar" hidden></div>
           <div class="selah-stage-popover" data-3d-popover="invite" hidden></div>
+          <div class="selah-stage-popover selah-board-popover" data-3d-popover="board" hidden></div>
           <div class="selah-hud-bottom">
             <div class="selah-emote-bar" role="group" aria-label="감정 표현">
               ${EMOTES.map((em) => `<button type="button" class="selah-emote-btn" data-3d-emote="${em}">${em}</button>`).join('')}
@@ -178,6 +181,7 @@
     const authChip = container.querySelector('[data-3d-auth-chip]');
     const avatarPopover = container.querySelector('[data-3d-popover="avatar"]');
     const invitePopover = container.querySelector('[data-3d-popover="invite"]');
+    const boardPopover = container.querySelector('[data-3d-popover="board"]');
     const panelsEl = container.querySelector('[data-3d-panels]');
     const chatForm = container.querySelector('[data-3d-chat-form]');
     const chatInput = container.querySelector('[data-3d-chat-input]');
@@ -329,6 +333,57 @@
     function renderPopovers() {
       avatarPopover.hidden = activePopover !== 'avatar';
       invitePopover.hidden = activePopover !== 'invite';
+      boardPopover.hidden = activePopover !== 'board';
+
+      if (activePopover === 'board') {
+        const notes = Array.isArray(state.wallNotes) ? state.wallNotes : [];
+        const noteColors = [
+          { hex: '#fff3b0', label: '노랑' },
+          { hex: '#d8f3dc', label: '민트' },
+          { hex: '#e0f2fe', label: '하늘' },
+          { hex: '#fce7f3', label: '분홍' }
+        ];
+        boardPopover.innerHTML = `
+          <div class="selah-popover-head">
+            <strong>📌 3D 기도제목 · 메모 게시판 (${notes.length})</strong>
+            <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
+          </div>
+          <form data-3d-wall-form style="display:grid;gap:8px">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <select data-3d-wall-category style="padding:6px 8px;border:1px solid var(--line,#e4dfd2);border-radius:8px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
+                <option value="기도제목">🙏 기도제목</option>
+                <option value="묵상메모">📝 묵상메모</option>
+                <option value="감사">💛 감사</option>
+              </select>
+              <select data-3d-wall-color style="padding:6px 8px;border:1px solid var(--line,#e4dfd2);border-radius:8px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
+                ${noteColors.map((c) => `<option value="${c.hex}">${c.label} 메모지</option>`).join('')}
+              </select>
+            </div>
+            <textarea data-3d-wall-text maxlength="300" rows="2" required placeholder="기도제목이나 마음에 남은 한 줄을 벽에 붙여보세요…" style="width:100%;padding:8px 10px;border:1px solid var(--line,#e4dfd2);border-radius:10px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f);font:inherit;font-size:13px"></textarea>
+            <button type="submit" class="btn">📌 게시판에 붙이기</button>
+          </form>
+          <div class="selah-sticky-grid">
+            ${notes.map((n) => `
+              <article class="selah-sticky-note" style="background:${esc(n.color || '#fff3b0')}">
+                <div class="selah-sticky-head">
+                  <span class="selah-sticky-author">
+                    ${n.avatar ? `<img src="${esc(n.avatar)}" alt="">` : '<span>📌</span>'}
+                    <span>${esc(n.nickname || (n.username ? `@${n.username}` : '나'))}</span>
+                  </span>
+                  <span>${esc(n.category || '기도제목')}</span>
+                </div>
+                <p class="selah-sticky-text">${esc(n.text)}</p>
+                <div class="selah-sticky-foot">
+                  <button type="button" class="btn ghost" style="padding:3px 8px;font-size:12px" data-3d-amen-note="${esc(n.id)}">
+                    🙏 아멘 ${n.amenCount || 0}
+                  </button>
+                  ${n.isMine ? `<button type="button" class="btn ghost" style="padding:3px 8px;font-size:12px" data-3d-delete-note="${esc(n.id)}">떼기</button>` : ''}
+                </div>
+              </article>
+            `).join('') || '<p class="selah-space-muted">아직 붙은 메모가 없어요. 첫 기도제목을 붙여보세요!</p>'}
+          </div>
+        `;
+      }
 
       if (activePopover === 'avatar') {
         const curNick = state.nickname || '';
@@ -976,6 +1031,39 @@
       }
     }
 
+    function addBulletinBoard3D(drawList, wx, wz, w, h) {
+      // Wooden posts & warm cork bulletin board with pinned colorful sticky notes
+      collectBoxFaces(drawList, wx - 1.0, 0.8, wz, 0.16, 1.6, 0.16, '#6e4e35');
+      collectBoxFaces(drawList, wx + 1.0, 0.8, wz, 0.16, 1.6, 0.16, '#6e4e35');
+      collectBoxFaces(drawList, wx, 1.15, wz, 2.35, 1.25, 0.14, '#8c6239');
+      collectBoxFaces(drawList, wx, 1.15, wz + 0.06, 2.1, 1.02, 0.06, '#d9be94');
+
+      const notes = Array.isArray(state.wallNotes) ? state.wallNotes.slice(0, 6) : [];
+      const fallbackColors = ['#fff3b0', '#d8f3dc', '#e0f2fe', '#fce7f3'];
+      const noteCount = Math.max(2, notes.length);
+      for (let i = 0; i < Math.min(6, noteCount); i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const nx = wx - 0.62 + col * 0.62;
+        const ny = 1.36 - row * 0.44;
+        const nColor = notes[i]?.color || fallbackColors[i % fallbackColors.length];
+        collectBoxFaces(drawList, nx, ny, wz + 0.11, 0.42, 0.34, 0.04, nColor);
+      }
+
+      const boardProj = project(wx, 1.15, wz, w, h);
+      if (boardProj) {
+        interactiveObjects.push({
+          sx: boardProj.sx,
+          sy: boardProj.sy,
+          radius: 1.05 * boardProj.scale,
+          onClick: () => {
+            activePopover = 'board';
+            renderPopovers();
+          }
+        });
+      }
+    }
+
     function renderScene(now) {
       const rect = stage.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1029,6 +1117,7 @@
         addTree(drawList, 3.8, -3.1, 0.85 + detoxStats.stageCount * 0.06, true);
         if (detoxStats.stageCount >= 2) addTree(drawList, 2.1, -3.6, 0.85 + detoxStats.stageCount * 0.05, detoxStats.stageCount >= 4);
         if (detoxStats.stageCount >= 4) addTree(drawList, -1.8, -3.7, 0.95, true);
+        addBulletinBoard3D(drawList, 2.0, -2.0, w, h);
         // Community portal archway
         collectBoxFaces(drawList, 3.2, 0.85, 0.8, 0.28, 1.7, 0.28, '#5f7d65');
         collectBoxFaces(drawList, 3.2, 0.85, 2.4, 0.28, 1.7, 0.28, '#5f7d65');
@@ -1059,6 +1148,7 @@
         addTree(drawList, -4.0, 3.4, 0.95, false);
         collectBoxFaces(drawList, 3.9, 0.75, 3.5, 0.16, 1.4, 0.16, '#46534b');
         addSphereItem(drawList, 3.9, 1.55, 3.5, 0.2, '#ffe082');
+        addBulletinBoard3D(drawList, 0, -3.5, w, h);
       }
 
       // Ground walk ripple
@@ -1219,6 +1309,18 @@
         return;
       }
 
+      const amenBtn = e.target.closest('[data-3d-amen-note]');
+      if (amenBtn) {
+        callbacks.onAmenWallNote?.(amenBtn.dataset['3dAmenNote'], currentCommunity()?.code || '');
+        return;
+      }
+
+      const deleteNoteBtn = e.target.closest('[data-3d-delete-note]');
+      if (deleteNoteBtn) {
+        callbacks.onDeleteWallNote?.(deleteNoteBtn.dataset['3dDeleteNote'], currentCommunity()?.code || '');
+        return;
+      }
+
       const actionEl = e.target.closest('[data-3d-action]');
       if (!actionEl) return;
       const action = actionEl.dataset['3dAction'];
@@ -1232,6 +1334,9 @@
         renderPopovers();
       } else if (action === 'toggle-invite') {
         activePopover = activePopover === 'invite' ? '' : 'invite';
+        renderPopovers();
+      } else if (action === 'toggle-board') {
+        activePopover = activePopover === 'board' ? '' : 'board';
         renderPopovers();
       } else if (action === 'close-popover') {
         activePopover = '';
@@ -1295,7 +1400,16 @@
     });
 
     container.addEventListener('submit', (e) => {
-      if (e.target.matches('[data-3d-profile-form]')) {
+      if (e.target.matches('[data-3d-wall-form]')) {
+        e.preventDefault();
+        const text = e.target.querySelector('[data-3d-wall-text]')?.value.trim();
+        const category = e.target.querySelector('[data-3d-wall-category]')?.value || '기도제목';
+        const color = e.target.querySelector('[data-3d-wall-color]')?.value || '#fff3b0';
+        if (text) {
+          callbacks.onPostWallNote?.({ text, category, color, communityCode: currentCommunity()?.code || '' });
+          e.target.querySelector('[data-3d-wall-text]').value = '';
+        }
+      } else if (e.target.matches('[data-3d-profile-form]')) {
         e.preventDefault();
         const nick = e.target.querySelector('#selah3dNickname')?.value.trim() ?? '';
         callbacks.onSaveProfile?.({ nickname: nick });

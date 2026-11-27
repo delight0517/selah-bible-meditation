@@ -219,6 +219,7 @@
       let latestInviteUrl = '';
       let detoxEndurance = JSON.parse(localStorage.getItem('selah.detoxEndurance.v1') || '{"active":false,"startedAt":null,"days":0,"hours":0,"minutes":0,"elapsedMs":0,"source":"none","resetCount":0,"bestDurationMs":0}');
       let memberEnduranceMap = {};
+      let wallNotes = JSON.parse(localStorage.getItem('selah.prayerWall.v1') || '[]');
       let signup = false;
       let signupStartedAt = 0;
 
@@ -281,6 +282,7 @@
           attendanceCount: stats.attendanceCount,
           reflectionCount: stats.reflectionCount,
           latestInviteUrl,
+          wallNotes,
           detoxEndurance,
           memberEnduranceMap
         });
@@ -322,6 +324,8 @@
             const batch = await request('/detox-endurance/batch?usernames=' + encodeURIComponent(names.join(','))).catch(() => null);
             memberEnduranceMap = batch?.entries || {};
           }
+          const wallRes = await request('/prayer-wall?communityCode=' + encodeURIComponent(activeCommunityCode || '')).catch(() => null);
+          if (wallRes?.notes) wallNotes = wallRes.notes;
           if (openCode && communities.some((c) => c.code === openCode)) {
             activeCommunityCode = openCode;
           } else if (!activeCommunityCode || !communities.some((c) => c.code === activeCommunityCode)) {
@@ -426,7 +430,51 @@
             syncWidget();
           } catch (e) { toast(e.message); }
         },
-        onSelectCommunity(code) { activeCommunityCode = code; syncWidget(); },
+        onSelectCommunity(code) { activeCommunityCode = code; syncWidget(); loadData(code); },
+        async onPostWallNote({ text, category, color, communityCode } = {}) {
+          if (!text) return;
+          if (!token) {
+            const localNote = { id: 'local-' + crypto.randomUUID(), communityCode: communityCode || '', username: 'guest', nickname: nickname || '나', avatar: avatar || null, category: category || '기도제목', color: color || '#fff3b0', text, amenCount: 0, myAmen: false, isMine: true, createdAt: new Date().toISOString() };
+            wallNotes = [localNote, ...wallNotes].slice(0, 40);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            toast('게시판에 메모를 붙였어요.');
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall', { method: 'POST', body: JSON.stringify({ text, category, color, communityCode }) });
+            wallNotes = [res.note, ...wallNotes];
+            syncWidget();
+            toast('3D 게시판에 메모를 붙였어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onAmenWallNote(noteId, communityCode) {
+          if (!token) {
+            wallNotes = wallNotes.map((n) => n.id === noteId ? { ...n, myAmen: !n.myAmen, amenCount: (n.amenCount || 0) + (n.myAmen ? -1 : 1) } : n);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall/' + encodeURIComponent(noteId) + '/amen', { method: 'POST', body: JSON.stringify({ communityCode }) });
+            wallNotes = wallNotes.map((n) => n.id === noteId ? res.note : n);
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
+        async onDeleteWallNote(noteId, communityCode) {
+          if (!token) {
+            wallNotes = wallNotes.filter((n) => n.id !== noteId);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            await request('/prayer-wall/' + encodeURIComponent(noteId) + '?communityCode=' + encodeURIComponent(communityCode || ''), { method: 'DELETE' });
+            wallNotes = wallNotes.filter((n) => n.id !== noteId);
+            syncWidget();
+            toast('메모를 내렸어요.');
+          } catch (e) { toast(e.message); }
+        },
         onModeChange(m) {
           $('tabCommunity').setAttribute('aria-selected', String(m === 'community'));
           $('tabMySpace').setAttribute('aria-selected', String(m === 'my-space'));
