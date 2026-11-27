@@ -97,6 +97,8 @@
       currentPassageRef: '마태복음 1장',
       latestInviteUrl: '',
       wallNotes: [],
+      chatMessages: [],
+      onlineMembers: [],
       detoxEndurance: { active: false, startedAt: null, days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'none', resetCount: 0, bestDurationMs: 0 },
       memberEnduranceMap: {}
     };
@@ -148,6 +150,7 @@
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="reset-cam" title="시점 초기화">🧭 시점</button>
             </div>
             <div class="selah-hud-cluster">
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-chat">💬 대화</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-board">📌 게시판</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-avatar">🎨 아바타</button>
               <button type="button" class="selah-pill selah-pill-btn primary" data-3d-action="toggle-invite">✉️ 초대하기</button>
@@ -158,6 +161,7 @@
           <div class="selah-stage-popover" data-3d-popover="avatar" hidden></div>
           <div class="selah-stage-popover" data-3d-popover="invite" hidden></div>
           <div class="selah-stage-popover selah-board-popover" data-3d-popover="board" hidden></div>
+          <div class="selah-stage-popover selah-board-popover" data-3d-popover="chat" hidden></div>
           <div class="selah-hud-bottom">
             <div class="selah-emote-bar" role="group" aria-label="감정 표현">
               ${EMOTES.map((em) => `<button type="button" class="selah-emote-btn" data-3d-emote="${em}">${em}</button>`).join('')}
@@ -182,6 +186,7 @@
     const avatarPopover = container.querySelector('[data-3d-popover="avatar"]');
     const invitePopover = container.querySelector('[data-3d-popover="invite"]');
     const boardPopover = container.querySelector('[data-3d-popover="board"]');
+    const chatPopover = container.querySelector('[data-3d-popover="chat"]');
     const panelsEl = container.querySelector('[data-3d-panels]');
     const chatForm = container.querySelector('[data-3d-chat-form]');
     const chatInput = container.querySelector('[data-3d-chat-input]');
@@ -211,28 +216,56 @@
           const readCount = (community.sessions || []).filter((s) =>
             (s.progress || []).some((p) => p.username === member.username && p.status === 'read')
           ).length;
+          const live = (state.onlineMembers || []).find((o) => o.username === member.username);
+          const liveBubble = live?.bubble || '';
           return {
             username: member.username,
             role: member.role,
             color: OUTFIT_COLORS[seed % OUTFIT_COLORS.length].hex,
             accessory: ACCESSORIES[seed % (ACCESSORIES.length - 1)].id,
-            x: ox,
+            x: live ? live.x : ox,
             y: 0,
-            z: oz,
+            z: live ? live.z : oz,
             homeX: ox,
             homeZ: oz,
-            tx: ox,
-            tz: oz,
+            tx: live ? live.x : ox,
+            tz: live ? live.z : oz,
             facing: angle + Math.PI,
             walkPhase: (seed % 10) * 0.5,
             nextMoveAt: performance.now() + 1200 + (seed % 3000),
             readCount,
             sharedReflection,
-            bubble: sharedReflection ? sharedReflection.slice(0, 26) + (sharedReflection.length > 26 ? '…' : '') : '',
-            bubbleUntil: sharedReflection ? Infinity : 0
+            bubble: liveBubble || (sharedReflection ? sharedReflection.slice(0, 26) + (sharedReflection.length > 26 ? '…' : '') : ''),
+            bubbleUntil: (liveBubble || sharedReflection) ? Infinity : 0
           };
         });
       } else {
+        const liveOthers = (state.onlineMembers || []).filter((o) => o.username && o.username !== state.username);
+        if (liveOthers.length) {
+          actors = liveOthers.map((o, idx) => {
+            const seed = hashString(o.username);
+            return {
+              username: o.username,
+              color: OUTFIT_COLORS[seed % OUTFIT_COLORS.length].hex,
+              accessory: ACCESSORIES[seed % (ACCESSORIES.length - 1)].id,
+              x: o.x ?? 0,
+              y: 0,
+              z: o.z ?? 0,
+              homeX: o.x ?? 0,
+              homeZ: o.z ?? 0,
+              tx: o.x ?? 0,
+              tz: o.z ?? 0,
+              facing: 0.3 * idx,
+              walkPhase: idx,
+              nextMoveAt: performance.now() + 3000,
+              readCount: 0,
+              sharedReflection: o.bubble || '',
+              bubble: o.bubble || '',
+              bubbleUntil: o.bubble ? Infinity : 0
+            };
+          });
+          return;
+        }
         // Cozy preview fellowship plaza when guest or before joining a community
         const presets = [
           { username: 'selah_guide', color: '#4a7c59', accessory: 'halo', x: -2.4, z: -1.4, bubble: '함께 말씀 읽어요 📖' },
@@ -334,6 +367,33 @@
       avatarPopover.hidden = activePopover !== 'avatar';
       invitePopover.hidden = activePopover !== 'invite';
       boardPopover.hidden = activePopover !== 'board';
+      chatPopover.hidden = activePopover !== 'chat';
+
+      if (activePopover === 'chat') {
+        const msgs = Array.isArray(state.chatMessages) ? state.chatMessages : [];
+        const onlineCount = (state.onlineMembers || []).length;
+        chatPopover.innerHTML = `
+          <div class="selah-popover-head">
+            <strong>💬 광장 모임 대화 (${onlineCount || 1}명)</strong>
+            <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
+          </div>
+          <div class="selah-sticky-grid" style="max-height:220px;overflow-y:auto;margin-top:0;margin-bottom:10px">
+            ${msgs.map((m) => `
+              <div style="padding:8px 10px;border-radius:10px;border:1px solid var(--line,#e4dfd2);background:var(--paper,#f5f2eb)">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted,#6a6d65)">
+                  <strong>${esc(m.nickname || (m.username ? `@${m.username}` : '나'))}</strong>
+                  <span>${m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                </div>
+                <div style="font-size:13px;margin-top:3px;word-break:break-word">${esc(m.text)}</div>
+              </div>
+            `).join('') || '<p class="selah-space-muted">아직 대화가 없어요. 모여서 인사를 나눠보세요!</p>'}
+          </div>
+          <form data-3d-plaza-chat-form style="display:flex;gap:6px">
+            <input data-3d-plaza-chat-input type="text" maxlength="300" required placeholder="함께 나눌 이야기를 적어보세요…" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line,#e4dfd2);border-radius:10px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
+            <button type="submit" class="btn">전송</button>
+          </form>
+        `;
+      }
 
       if (activePopover === 'board') {
         const notes = Array.isArray(state.wallNotes) ? state.wallNotes : [];
@@ -1249,13 +1309,16 @@
       const msg = chatInput.value.trim();
       if (!msg) return;
       showBubble(msg, 4800);
+      callbacks.onSendPlazaMessage?.({ text: msg, kind: 'chat', communityCode: currentCommunity()?.code || '' });
       chatInput.value = '';
     });
 
     container.addEventListener('click', (e) => {
       const emoteBtn = e.target.closest('[data-3d-emote]');
       if (emoteBtn) {
-        showBubble(emoteBtn.dataset['3dEmote'], 2800);
+        const em = emoteBtn.dataset['3dEmote'];
+        showBubble(em, 2800);
+        callbacks.onSendPlazaMessage?.({ text: em, kind: 'emote', communityCode: currentCommunity()?.code || '' });
         return;
       }
 
@@ -1338,6 +1401,9 @@
       } else if (action === 'toggle-board') {
         activePopover = activePopover === 'board' ? '' : 'board';
         renderPopovers();
+      } else if (action === 'toggle-chat') {
+        activePopover = activePopover === 'chat' ? '' : 'chat';
+        renderPopovers();
       } else if (action === 'close-popover') {
         activePopover = '';
         renderPopovers();
@@ -1400,7 +1466,16 @@
     });
 
     container.addEventListener('submit', (e) => {
-      if (e.target.matches('[data-3d-wall-form]')) {
+      if (e.target.matches('[data-3d-plaza-chat-form]')) {
+        e.preventDefault();
+        const input = e.target.querySelector('[data-3d-plaza-chat-input]');
+        const text = input?.value.trim();
+        if (text) {
+          showBubble(text, 4800);
+          callbacks.onSendPlazaMessage?.({ text, kind: 'chat', communityCode: currentCommunity()?.code || '' });
+          input.value = '';
+        }
+      } else if (e.target.matches('[data-3d-wall-form]')) {
         e.preventDefault();
         const text = e.target.querySelector('[data-3d-wall-text]')?.value.trim();
         const category = e.target.querySelector('[data-3d-wall-category]')?.value || '기도제목';
@@ -1482,7 +1557,8 @@
       pause,
       resume,
       destroy,
-      getMode: () => mode
+      getMode: () => mode,
+      getPosition: () => ({ x: player.x, z: player.z })
     };
   }
 

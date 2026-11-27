@@ -220,6 +220,8 @@
       let detoxEndurance = JSON.parse(localStorage.getItem('selah.detoxEndurance.v1') || '{"active":false,"startedAt":null,"days":0,"hours":0,"minutes":0,"elapsedMs":0,"source":"none","resetCount":0,"bestDurationMs":0}');
       let memberEnduranceMap = {};
       let wallNotes = JSON.parse(localStorage.getItem('selah.prayerWall.v1') || '[]');
+      let chatMessages = JSON.parse(localStorage.getItem('selah.plazaChat.v1') || '[]');
+      let onlineMembers = [];
       let signup = false;
       let signupStartedAt = 0;
 
@@ -283,6 +285,8 @@
           reflectionCount: stats.reflectionCount,
           latestInviteUrl,
           wallNotes,
+          chatMessages,
+          onlineMembers,
           detoxEndurance,
           memberEnduranceMap
         });
@@ -326,6 +330,9 @@
           }
           const wallRes = await request('/prayer-wall?communityCode=' + encodeURIComponent(activeCommunityCode || '')).catch(() => null);
           if (wallRes?.notes) wallNotes = wallRes.notes;
+          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(activeCommunityCode || '')).catch(() => null);
+          if (chatRes?.messages) chatMessages = chatRes.messages;
+          if (chatRes?.onlineMembers) onlineMembers = chatRes.onlineMembers;
           if (openCode && communities.some((c) => c.code === openCode)) {
             activeCommunityCode = openCode;
           } else if (!activeCommunityCode || !communities.some((c) => c.code === activeCommunityCode)) {
@@ -474,6 +481,22 @@
             syncWidget();
             toast('메모를 내렸어요.');
           } catch (e) { toast(e.message); }
+        },
+        async onSendPlazaMessage({ text, kind, communityCode } = {}) {
+          if (!text) return;
+          if (!token) {
+            const localMsg = { id: 'local-' + crypto.randomUUID(), username: 'guest', nickname: nickname || '나', text, kind: kind || 'chat', createdAt: new Date().toISOString() };
+            chatMessages = [...chatMessages, localMsg].slice(-40);
+            localStorage.setItem('selah.plazaChat.v1', JSON.stringify(chatMessages));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/plaza-chat/message', { method: 'POST', body: JSON.stringify({ text, kind: kind || 'chat', communityCode }) });
+            chatMessages = res.messages || chatMessages;
+            onlineMembers = res.onlineMembers || onlineMembers;
+            syncWidget();
+          } catch (e) { if (kind !== 'emote') toast(e.message); }
         },
         onModeChange(m) {
           $('tabCommunity').setAttribute('aria-selected', String(m === 'community'));
@@ -632,6 +655,18 @@
           } catch {}
         }
       });
+
+      setInterval(async () => {
+        if (!token || document.hidden || app3d.getMode() !== 'community') return;
+        try {
+          const pos = app3d.getPosition();
+          await request('/plaza-chat/presence', { method: 'POST', body: JSON.stringify({ communityCode: activeCommunityCode || '', x: pos.x, z: pos.z }) });
+          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(activeCommunityCode || ''));
+          if (chatRes?.messages) chatMessages = chatRes.messages;
+          if (chatRes?.onlineMembers) onlineMembers = chatRes.onlineMembers;
+          syncWidget();
+        } catch {}
+      }, 5000);
     })();
   </script>
 </body>

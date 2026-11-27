@@ -908,7 +908,7 @@ function renderCommunityDetail(){
 async function loadCommunities(openCode=""){
  if(!token){selahCommunities=[];activeCommunityCode="";renderCommunityList();window.syncSelahCommunity3D?.();return}
  $("communityStatus").textContent=t("communityLoading");
- try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.();loadDetoxEndurance();loadPrayerWall()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
+ try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.();loadDetoxEndurance();loadPrayerWall();loadPlazaChat()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
 }
 async function createCommunity(event){event.preventDefault();if(!token){$("accountBtn").click();return}const name=$("communityName").value.trim();if(!name)return;const button=event.submitter||event.currentTarget.querySelector("button");button.disabled=true;try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});$("communityName").value="";await loadCommunities(data.community.code);$("communityStatus").textContent=t("communityCreateSuccess")}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}finally{button.disabled=false}}
 function parseCommunityInvite(raw){try{const url=new URL(raw.trim());return{code:url.searchParams.get("selahCommunity")||"",invite:url.searchParams.get("selahInvite")||""}}catch{const [code,invite]=raw.trim().split(":");return{code:code||"",invite:invite||""}}}
@@ -1204,6 +1204,32 @@ async function deletePrayerWallNote(noteId,communityCode){
   window.syncSelahCommunity3D?.();toast("메모를 내렸어요.");
  }catch(err){toast(err.message||"메모를 내리지 못했어요.")}
 }
+let selahChatMessages=JSON.parse(localStorage.getItem("selah.plazaChat.v1")||"[]"),selahOnlineMembers=[];
+async function loadPlazaChat(){
+ if(!token){window.syncSelahCommunity3D?.();return}
+ try{
+  const code=activeCommunityCode||selahCommunities[0]?.code||"";
+  const res=await request("/plaza-chat?communityCode="+encodeURIComponent(code));
+  selahChatMessages=res.messages||[];
+  selahOnlineMembers=res.onlineMembers||[];
+  window.syncSelahCommunity3D?.();
+ }catch{}
+}
+async function sendPlazaMessage({text,kind,communityCode}={}){
+ if(!text)return;
+ if(!token){
+  const localMsg={id:"local-"+crypto.randomUUID(),username:username||"guest",nickname:selahNickname||"나",text,kind:kind||"chat",createdAt:new Date().toISOString()};
+  selahChatMessages=[...selahChatMessages,localMsg].slice(-40);
+  localStorage.setItem("selah.plazaChat.v1",JSON.stringify(selahChatMessages));
+  window.syncSelahCommunity3D?.();return;
+ }
+ try{
+  const res=await request("/plaza-chat/message",{method:"POST",body:JSON.stringify({text,kind:kind||"chat",communityCode})});
+  selahChatMessages=res.messages||selahChatMessages;
+  selahOnlineMembers=res.onlineMembers||selahOnlineMembers;
+  window.syncSelahCommunity3D?.();
+ }catch(err){if(kind!=="emote")toast(err.message||"대화 전송에 실패했어요.")}
+}
 (function(){
  const mount=$("selahCommunityAppView"),modeBar=$("selahModeBar");
  if(!mount||!modeBar||!window.SelahCommunity3D)return;
@@ -1214,7 +1240,7 @@ async function deletePrayerWallNote(noteId,communityCode){
    onOpenAuth:()=>$("accountBtn").click(),
    onGithubLogin:startGithubAuth,
    onOpenReadingMode:()=>setSelahAppMode("reading"),
-   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance(),loadPrayerWall()]),
+   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance(),loadPrayerWall(),loadPlazaChat()]),
    onStartDetoxEndurance:startDetoxEndurance,
    onResetDetoxEndurance:resetDetoxEndurance,
    onToggleBlockStage:toggleDetoxBlockStage,
@@ -1222,7 +1248,8 @@ async function deletePrayerWallNote(noteId,communityCode){
    onPostWallNote:postPrayerWallNote,
    onAmenWallNote:amenPrayerWallNote,
    onDeleteWallNote:deletePrayerWallNote,
-   onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();loadPrayerWall();window.syncSelahCommunity3D?.()},
+   onSendPlazaMessage:sendPlazaMessage,
+   onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();loadPrayerWall();loadPlazaChat();window.syncSelahCommunity3D?.()},
    onModeChange:m=>{currentAppMode=m;$("selahTabMySpace").setAttribute("aria-selected",String(m==="my-space"));$("selahTabCommunity").setAttribute("aria-selected",String(m==="community"))},
    async onCreateCommunity(name){try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});await loadCommunities(data.community.code);toast(t("communityCreateSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},
    async onJoinCommunity(raw){const {code,invite}=parseCommunityInvite(raw);if(!/^[A-Z0-9]{6,16}$/i.test(code)||!/^[A-Za-z0-9_-]{16,128}$/.test(invite)){toast(t("communityInviteInvalid"));return}try{await request("/selah-communities/"+encodeURIComponent(code)+"/join",{method:"POST",body:JSON.stringify({invite})});await loadCommunities(code.toUpperCase());toast(t("communityJoinSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},
@@ -1253,6 +1280,8 @@ async function deletePrayerWallNote(noteId,communityCode){
    currentPassageRef:currentPassage?.()?.ref||"",
    latestInviteUrl:latestCommunityInvite?.url||"",
    wallNotes:selahWallNotes,
+   chatMessages:selahChatMessages,
+   onlineMembers:selahOnlineMembers,
    detoxEndurance:selahDetoxEndurance,
    memberEnduranceMap:selahMemberEnduranceMap
   });
@@ -1266,8 +1295,9 @@ async function deletePrayerWallNote(noteId,communityCode){
   $("selahTabMySpace").setAttribute("aria-selected",String(mode==="my-space"));
   $("selahTabCommunity").setAttribute("aria-selected",String(mode==="community"));
   if(isReading){app3d?.pause()}
-  else{const inst=ensure3D();inst.setMode(mode==="my-space"?"my-space":"community");inst.resume();window.syncSelahCommunity3D()}
+  else{const inst=ensure3D();inst.setMode(mode==="my-space"?"my-space":"community");inst.resume();loadPlazaChat();window.syncSelahCommunity3D()}
  }
+ setInterval(()=>{if(currentAppMode==="community"&&token&&!document.hidden&&app3d){const pos=app3d.getPosition?.()||{};request("/plaza-chat/presence",{method:"POST",body:JSON.stringify({communityCode:activeCommunityCode||"",x:pos.x,z:pos.z})}).then(()=>loadPlazaChat()).catch(()=>{})}},5000);
  modeBar.addEventListener("click",e=>{const tab=e.target.closest("[data-selah-mode]");if(tab)setSelahAppMode(tab.dataset.selahMode)});
  const urlMode=new URLSearchParams(location.search).get("selahMode");
  if(urlMode==="my-space"||urlMode==="community"||new URLSearchParams(location.search).has("selahCommunity"))setSelahAppMode(urlMode==="my-space"?"my-space":"community");
