@@ -18,6 +18,13 @@
     { id: 'none', label: '없음' }
   ];
   const EMOTES = ['👋', '📖', '🙏', '💛', '🌿'];
+  const BLOCK_STAGES = [
+    { id: 'youtube_block', label: '📺 유튜브 차단 활성화' },
+    { id: 'single_browser', label: '🌐 다른 브라우저 사용 안 함' },
+    { id: 'adult_block', label: '🚫 유해·웹툰 사이트 차단' },
+    { id: 'uninstall_guard', label: '🔒 앱 삭제 방지 잠금' },
+    { id: 'schedule_lock', label: '⏰ 집중 시간표 잠금' }
+  ];
 
   function loadAvatarPrefs() {
     try {
@@ -246,9 +253,21 @@
 
     function computeDetoxStats(endurance) {
       const info = endurance || state.detoxEndurance || {};
+      const stages = info.stages && typeof info.stages === 'object' ? info.stages : {};
+      const stageCount = BLOCK_STAGES.filter((s) => Boolean(stages[s.id])).length;
       const startedMs = info.startedAt ? Date.parse(info.startedAt) : NaN;
       if (!info.active || !Number.isFinite(startedMs)) {
-        return { active: false, days: 0, hours: 0, minutes: 0, elapsedMs: 0, bestDays: Math.floor((Number(info.bestDurationMs) || 0) / 86400000) };
+        return {
+          active: false,
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          elapsedMs: 0,
+          bestDays: Math.floor((Number(info.bestDurationMs) || 0) / 86400000),
+          stages,
+          stageCount,
+          growthLevel: stageCount * 2
+        };
       }
       const elapsedMs = Math.max(0, Date.now() - startedMs);
       const totalMin = Math.floor(elapsedMs / 60000);
@@ -256,13 +275,15 @@
       const hours = Math.floor((totalMin % 1440) / 60);
       const minutes = totalMin % 60;
       const bestMs = Math.max(elapsedMs, Number(info.bestDurationMs) || 0);
-      return { active: true, days, hours, minutes, elapsedMs, bestDays: Math.floor(bestMs / 86400000) };
+      const growthLevel = stageCount * 2 + Math.min(10, Math.floor(days / 2) + 1);
+      return { active: true, days, hours, minutes, elapsedMs, bestDays: Math.floor(bestMs / 86400000), stages, stageCount, growthLevel };
     }
 
     function formatDetoxShort(endurance) {
       const s = computeDetoxStats(endurance);
-      if (!s.active) return '🛡️ Detox 미시작';
-      return `🛡️ Detox ${s.days}일 ${s.hours}시간`;
+      if (!s.active && s.stageCount === 0) return '🛡️ Detox 미시작';
+      if (!s.active) return `🌱 차단 ${s.stageCount}단계`;
+      return `🛡️ ${s.days}일 · 🌱 ${s.stageCount}단계`;
     }
 
     function refreshHUD() {
@@ -372,12 +393,19 @@
               <span class="selah-space-chip">📖 ${esc(state.currentPassageRef || '마태복음 1장')}</span>
             </div>
             <div class="selah-invite-box" style="margin-top:12px">
-              <strong>🛡️ Detox 앱 미삭제 버티기</strong>
+              <strong>🛡️ Detox 앱 미삭제 버티기 &amp; 🌱 내 3D 밭·나무 성장 (${dStats.stageCount}/${BLOCK_STAGES.length}단계)</strong>
               <span class="small">
                 ${dStats.active
                   ? `삭제하지 않고 버틴 기간: <strong>${dStats.days}일 ${dStats.hours}시간 ${dStats.minutes}분</strong> (최고 ${dStats.bestDays}일 · ${esc(detoxSourceLabel)})`
-                  : 'Detox 앱을 삭제(uninstall)하지 않고 얼마나 오래 버텼는지 기록됩니다. (Focus Fence/Detox 사용 기록이 있으면 자동으로 이어집니다)'}
+                  : 'Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 기록됩니다.'}
               </span>
+              <div class="selah-member-pill-list" style="margin:4px 0">
+                ${BLOCK_STAGES.map((st) => {
+                  const on = Boolean(dStats.stages[st.id]);
+                  return `<button type="button" class="selah-member-pill ${on ? 'active' : ''}" data-3d-block-stage="${st.id}" aria-pressed="${on}">${on ? '✓ ' : ''}${st.label}</button>`;
+                }).join('')}
+              </div>
+              <span class="small">차단 단계를 설정하고 버틸수록 3D 공간의 밭 작물과 나무들이 풍성하게 자라납니다.</span>
               <div class="selah-invite-actions">
                 <button type="button" class="btn secondary" data-3d-action="start-detox">${dStats.active ? '🛡️ 상태 동기화' : '🛡️ 버티기 시작'}</button>
                 ${dStats.active ? `<button type="button" class="btn ghost" data-3d-action="reset-detox">재설치·초기화 기록</button>` : ''}
@@ -916,16 +944,34 @@
         // Scripture stand
         collectBoxFaces(drawList, -0.9, 0.48, 0.4, 0.65, 0.72, 0.45, '#8c6239');
         collectBoxFaces(drawList, -0.9, 0.88, 0.4, 0.75, 0.12, 0.55, '#f7f3e8');
-        // Detox Endurance 3D Shield Pillar (grows with days without uninstalling Detox)
+        // Detox Endurance 3D Shield Pillar & Growing Field/Trees (grows with blocking stages + days)
         const detoxStats = computeDetoxStats(state.detoxEndurance);
-        const pillarH = Math.min(1.6, 0.45 + detoxStats.days * 0.05);
+        const pillarH = Math.min(1.6, 0.45 + detoxStats.days * 0.05 + detoxStats.stageCount * 0.12);
         collectBoxFaces(drawList, -2.5, pillarH * 0.5, 0.8, 0.44, pillarH, 0.44, detoxStats.active ? '#3c6e71' : '#9aa39b');
         addSphereItem(drawList, -2.5, pillarH + 0.28 + Math.sin(now * 0.004) * 0.03, 0.8, 0.24, detoxStats.active ? '#5bc0be' : '#b7bfb8');
-        // Growing streak tree (scales with attendanceCount)
-        const treeScale = Math.min(1.65, 0.85 + (state.attendanceCount || 0) * 0.04);
-        addTree(drawList, 0, -2.0, treeScale, (state.attendanceCount || 0) >= 3);
-        addTree(drawList, -3.6, -3.4, 0.9, false);
-        addTree(drawList, 3.8, -3.1, 0.85, true);
+
+        // 3D Garden Field Plots (밭): 5 plots corresponding to blocking stages & endurance growth
+        const plotCoords = [[-3.5, -0.8], [-2.3, -0.8], [-3.5, -1.9], [-2.3, -1.9], [-3.5, 2.2]];
+        for (let i = 0; i < plotCoords.length; i++) {
+          const [px, pz] = plotCoords[i];
+          const unlocked = i < detoxStats.stageCount || (i === 0 && detoxStats.active);
+          collectBoxFaces(drawList, px, 0.07, pz, 0.92, 0.1, 0.82, unlocked ? '#6d4c35' : '#9c8b7a');
+          if (unlocked) {
+            const lush = Math.min(1.3, 0.75 + detoxStats.growthLevel * 0.04);
+            addSphereItem(drawList, px - 0.2, 0.22 * lush, pz - 0.15, 0.18 * lush, '#72b068');
+            addSphereItem(drawList, px + 0.2, 0.22 * lush, pz + 0.15, 0.18 * lush, '#8bc377');
+            if (detoxStats.growthLevel >= 4) {
+              addSphereItem(drawList, px, 0.28 * lush, pz, 0.12, i % 2 === 0 ? '#f6c453' : '#f4a2b8');
+            }
+          }
+        }
+        // Growing streak & blocking-stage trees
+        const treeScale = Math.min(1.8, 0.85 + (state.attendanceCount || 0) * 0.04 + detoxStats.stageCount * 0.08);
+        addTree(drawList, 0, -2.0, treeScale, (state.attendanceCount || 0) >= 3 || detoxStats.stageCount >= 2);
+        addTree(drawList, -3.6, -3.4, 0.9 + detoxStats.stageCount * 0.06, detoxStats.stageCount >= 1);
+        addTree(drawList, 3.8, -3.1, 0.85 + detoxStats.stageCount * 0.06, true);
+        if (detoxStats.stageCount >= 2) addTree(drawList, 2.1, -3.6, 0.85 + detoxStats.stageCount * 0.05, detoxStats.stageCount >= 4);
+        if (detoxStats.stageCount >= 4) addTree(drawList, -1.8, -3.7, 0.95, true);
         // Community portal archway
         collectBoxFaces(drawList, 3.2, 0.85, 0.8, 0.28, 1.7, 0.28, '#5f7d65');
         collectBoxFaces(drawList, 3.2, 0.85, 2.4, 0.28, 1.7, 0.28, '#5f7d65');
@@ -1105,6 +1151,14 @@
       const inviteFriend = e.target.closest('[data-3d-invite-friend]');
       if (inviteFriend) {
         callbacks.onInviteFriend?.(inviteFriend.dataset['3dInviteFriend'], currentCommunity()?.code || '');
+        return;
+      }
+
+      const blockStageBtn = e.target.closest('[data-3d-block-stage]');
+      if (blockStageBtn) {
+        const stageId = blockStageBtn.dataset['3dBlockStage'];
+        const cur = Boolean(state.detoxEndurance?.stages?.[stageId]);
+        callbacks.onToggleBlockStage?.(stageId, !cur);
         return;
       }
 

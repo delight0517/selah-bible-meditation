@@ -1118,7 +1118,7 @@ async function resetDetoxEndurance(){
  const nowIso=new Date().toISOString();
  if(!token){
   const prevMs=selahDetoxEndurance.startedAt?Math.max(0,Date.now()-Date.parse(selahDetoxEndurance.startedAt)):0;
-  selahDetoxEndurance={active:true,startedAt:nowIso,days:0,hours:0,minutes:0,elapsedMs:0,source:"manual",resetCount:(selahDetoxEndurance.resetCount||0)+1,bestDurationMs:Math.max(prevMs,selahDetoxEndurance.bestDurationMs||0)};
+  selahDetoxEndurance={...selahDetoxEndurance,active:true,startedAt:nowIso,days:0,hours:0,minutes:0,elapsedMs:0,source:"manual",resetCount:(selahDetoxEndurance.resetCount||0)+1,bestDurationMs:Math.max(prevMs,selahDetoxEndurance.bestDurationMs||0)};
   localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
   window.syncSelahCommunity3D?.();toast("버티기 기록을 새로 시작했어요.");return;
  }
@@ -1128,6 +1128,18 @@ async function resetDetoxEndurance(){
   await loadDetoxEndurance();
   toast("버티기 기록을 초기화하고 다시 시작했어요.");
  }catch(err){toast(err.message||"Detox 초기화에 실패했어요.")}
+}
+async function toggleDetoxBlockStage(stageId,enabled){
+ const nextStages={...(selahDetoxEndurance.stages||{}),[stageId]:enabled};
+ selahDetoxEndurance={...selahDetoxEndurance,stages:nextStages};
+ localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+ window.syncSelahCommunity3D?.();
+ if(!token)return;
+ try{
+  selahDetoxEndurance=await request("/detox-endurance/stages",{method:"PUT",body:JSON.stringify({stages:nextStages})});
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+  window.syncSelahCommunity3D?.();
+ }catch(err){toast(err.message||"차단 단계를 저장하지 못했어요.")}
 }
 (function(){
  const mount=$("selahCommunityAppView"),modeBar=$("selahModeBar");
@@ -1142,6 +1154,7 @@ async function resetDetoxEndurance(){
    onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance()]),
    onStartDetoxEndurance:startDetoxEndurance,
    onResetDetoxEndurance:resetDetoxEndurance,
+   onToggleBlockStage:toggleDetoxBlockStage,
    onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.()},
    onModeChange:m=>{currentAppMode=m;$("selahTabMySpace").setAttribute("aria-selected",String(m==="my-space"));$("selahTabCommunity").setAttribute("aria-selected",String(m==="community"))},
    async onCreateCommunity(name){try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});await loadCommunities(data.community.code);toast(t("communityCreateSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},

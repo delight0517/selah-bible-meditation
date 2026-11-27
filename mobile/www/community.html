@@ -387,6 +387,18 @@
             toast('버티기 기록을 초기화하고 다시 시작했어요.');
           } catch (e) { toast(e.message); }
         },
+        async onToggleBlockStage(stageId, enabled) {
+          const nextStages = { ...(detoxEndurance.stages || {}), [stageId]: enabled };
+          detoxEndurance = { ...detoxEndurance, stages: nextStages };
+          localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+          syncWidget();
+          if (!token) return;
+          try {
+            detoxEndurance = await request('/detox-endurance/stages', { method: 'PUT', body: JSON.stringify({ stages: nextStages }) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
         onSelectCommunity(code) { activeCommunityCode = code; syncWidget(); },
         onModeChange(m) {
           $('tabCommunity').setAttribute('aria-selected', String(m === 'community'));
