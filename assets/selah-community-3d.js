@@ -86,7 +86,9 @@
       attendanceCount: 0,
       reflectionCount: 0,
       currentPassageRef: '마태복음 1장',
-      latestInviteUrl: ''
+      latestInviteUrl: '',
+      detoxEndurance: { active: false, startedAt: null, days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'none', resetCount: 0, bestDurationMs: 0 },
+      memberEnduranceMap: {}
     };
 
     // Camera & 3D stage state
@@ -132,6 +134,7 @@
             <div class="selah-hud-cluster">
               <span class="selah-pill" data-3d-space-badge>🏕️ 3D 커뮤니티 광장</span>
               <span class="selah-pill" data-3d-online-badge>👥 1명</span>
+              <span class="selah-pill" data-3d-detox-badge>🛡️ Detox 대기</span>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="reset-cam" title="시점 초기화">🧭 시점</button>
             </div>
             <div class="selah-hud-cluster">
@@ -162,6 +165,7 @@
     const ctx = canvas.getContext('2d');
     const spaceBadge = container.querySelector('[data-3d-space-badge]');
     const onlineBadge = container.querySelector('[data-3d-online-badge]');
+    const detoxBadge = container.querySelector('[data-3d-detox-badge]');
     const authChip = container.querySelector('[data-3d-auth-chip]');
     const avatarPopover = container.querySelector('[data-3d-popover="avatar"]');
     const invitePopover = container.querySelector('[data-3d-popover="invite"]');
@@ -240,6 +244,27 @@
       }
     }
 
+    function computeDetoxStats(endurance) {
+      const info = endurance || state.detoxEndurance || {};
+      const startedMs = info.startedAt ? Date.parse(info.startedAt) : NaN;
+      if (!info.active || !Number.isFinite(startedMs)) {
+        return { active: false, days: 0, hours: 0, minutes: 0, elapsedMs: 0, bestDays: Math.floor((Number(info.bestDurationMs) || 0) / 86400000) };
+      }
+      const elapsedMs = Math.max(0, Date.now() - startedMs);
+      const totalMin = Math.floor(elapsedMs / 60000);
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const minutes = totalMin % 60;
+      const bestMs = Math.max(elapsedMs, Number(info.bestDurationMs) || 0);
+      return { active: true, days, hours, minutes, elapsedMs, bestDays: Math.floor(bestMs / 86400000) };
+    }
+
+    function formatDetoxShort(endurance) {
+      const s = computeDetoxStats(endurance);
+      if (!s.active) return '🛡️ Detox 미시작';
+      return `🛡️ Detox ${s.days}일 ${s.hours}시간`;
+    }
+
     function refreshHUD() {
       const community = currentCommunity();
       if (mode === 'my-space') {
@@ -250,6 +275,7 @@
         spaceBadge.textContent = community ? `🏕️ ${community.name}` : '🏕️ 셀라 3D 광장 (미리보기)';
         onlineBadge.textContent = `👥 ${count}명`;
       }
+      if (detoxBadge) detoxBadge.textContent = formatDetoxShort(state.detoxEndurance);
       authChip.textContent = state.token && state.username ? `@${state.username}` : 'BlueCloud / GitHub 로그인';
     }
 
@@ -326,6 +352,12 @@
       const friends = state.friends || [];
 
       if (mode === 'my-space') {
+        const dStats = computeDetoxStats(state.detoxEndurance);
+        const detoxSourceLabel = state.detoxEndurance?.source?.startsWith('sync:')
+          ? 'Focus Fence / Detox 클라우드 자동 연동'
+          : state.detoxEndurance?.source === 'detox_app'
+            ? 'Detox 앱 직접 연동'
+            : dStats.active ? '직접 시작됨' : '아직 시작 전';
         panelsEl.innerHTML = `
           <section class="selah-space-card">
             <h3>🌿 내 셀라 공간</h3>
@@ -338,6 +370,18 @@
               <span class="selah-space-chip">🔥 연속/출석 ${state.attendanceCount || 0}일</span>
               <span class="selah-space-chip">✍️ 저장된 묵상 ${state.reflectionCount || 0}편</span>
               <span class="selah-space-chip">📖 ${esc(state.currentPassageRef || '마태복음 1장')}</span>
+            </div>
+            <div class="selah-invite-box" style="margin-top:12px">
+              <strong>🛡️ Detox 앱 미삭제 버티기</strong>
+              <span class="small">
+                ${dStats.active
+                  ? `삭제하지 않고 버틴 기간: <strong>${dStats.days}일 ${dStats.hours}시간 ${dStats.minutes}분</strong> (최고 ${dStats.bestDays}일 · ${esc(detoxSourceLabel)})`
+                  : 'Detox 앱을 삭제(uninstall)하지 않고 얼마나 오래 버텼는지 기록됩니다. (Focus Fence/Detox 사용 기록이 있으면 자동으로 이어집니다)'}
+              </span>
+              <div class="selah-invite-actions">
+                <button type="button" class="btn secondary" data-3d-action="start-detox">${dStats.active ? '🛡️ 상태 동기화' : '🛡️ 버티기 시작'}</button>
+                ${dStats.active ? `<button type="button" class="btn ghost" data-3d-action="reset-detox">재설치·초기화 기록</button>` : ''}
+              </div>
             </div>
             <div class="selah-invite-actions" style="margin-top:12px">
               <button type="button" class="btn" data-3d-action="go-community">🏕️ 3D 커뮤니티 광장 가기</button>
@@ -373,12 +417,16 @@
       // Community mode panels
       const memberListHtml = community ? `
         <div class="selah-member-pill-list">
-          ${community.members.map((m) => `
+          ${community.members.map((m) => {
+            const mDetox = m.username === state.username ? state.detoxEndurance : state.memberEnduranceMap?.[m.username];
+            const mBadge = mDetox?.active ? ` · 🛡️${mDetox.days}일` : '';
+            return `
             <button type="button" class="selah-member-pill ${selectedMemberName === m.username ? 'active' : ''}"
               data-3d-focus-member="${esc(m.username)}">
-              @${esc(m.username)}${m.role === 'owner' ? ' 👑' : ''}
+              @${esc(m.username)}${m.role === 'owner' ? ' 👑' : ''}${mBadge}
             </button>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       ` : '';
 
@@ -426,7 +474,8 @@
             ${selectedActor ? `
               <div class="selah-invite-box" style="margin-bottom:10px">
                 <strong>@${esc(selectedActor.username)}</strong>
-                <span class="small">읽기 완료 ${selectedActor.readCount}장 · ${selectedActor.sharedReflection ? esc(selectedActor.sharedReflection) : '아직 공유한 묵상이 없어요.'}</span>
+                <span class="small">읽기 완료 ${selectedActor.readCount}장 · ${state.memberEnduranceMap?.[selectedActor.username]?.active ? `🛡️ Detox ${state.memberEnduranceMap[selectedActor.username].days}일 ${state.memberEnduranceMap[selectedActor.username].hours}시간 버티는 중` : 'Detox 미연동'}</span>
+                <span class="small">${selectedActor.sharedReflection ? esc(selectedActor.sharedReflection) : '아직 공유한 묵상이 없어요.'}</span>
               </div>
             ` : ''}
             ${state.latestInviteUrl ? `
@@ -629,7 +678,9 @@
       const depth = ((actor.x - camera.targetX) * Math.sin(camera.yaw) + (actor.z - camera.targetZ) * Math.cos(camera.yaw)) * Math.cos(camera.pitch) + (0.6 + bob) * Math.sin(camera.pitch);
       const color = isSelf ? avatarPrefs.color : actor.color;
       const accessory = isSelf ? avatarPrefs.accessory : actor.accessory;
-      const name = isSelf ? (state.username ? `@${state.username}` : '나 (Guest)') : `@${actor.username}`;
+      const baseName = isSelf ? (state.username ? `@${state.username}` : '나 (Guest)') : `@${actor.username}`;
+      const actorEndurance = isSelf ? computeDetoxStats(state.detoxEndurance) : state.memberEnduranceMap?.[actor.username];
+      const name = actorEndurance?.active ? `${baseName} · 🛡️${actorEndurance.days}일` : baseName;
 
       drawList.push({
         depth,
@@ -865,6 +916,11 @@
         // Scripture stand
         collectBoxFaces(drawList, -0.9, 0.48, 0.4, 0.65, 0.72, 0.45, '#8c6239');
         collectBoxFaces(drawList, -0.9, 0.88, 0.4, 0.75, 0.12, 0.55, '#f7f3e8');
+        // Detox Endurance 3D Shield Pillar (grows with days without uninstalling Detox)
+        const detoxStats = computeDetoxStats(state.detoxEndurance);
+        const pillarH = Math.min(1.6, 0.45 + detoxStats.days * 0.05);
+        collectBoxFaces(drawList, -2.5, pillarH * 0.5, 0.8, 0.44, pillarH, 0.44, detoxStats.active ? '#3c6e71' : '#9aa39b');
+        addSphereItem(drawList, -2.5, pillarH + 0.28 + Math.sin(now * 0.004) * 0.03, 0.8, 0.24, detoxStats.active ? '#5bc0be' : '#b7bfb8');
         // Growing streak tree (scales with attendanceCount)
         const treeScale = Math.min(1.65, 0.85 + (state.attendanceCount || 0) * 0.04);
         addTree(drawList, 0, -2.0, treeScale, (state.attendanceCount || 0) >= 3);
@@ -1095,6 +1151,10 @@
         callbacks.onToggleProgress?.(actionEl.dataset.code, actionEl.dataset.session, actionEl.dataset.status);
       } else if (action === 'unshare-reflection') {
         callbacks.onUnshareReflection?.(actionEl.dataset.code, actionEl.dataset.session);
+      } else if (action === 'start-detox') {
+        callbacks.onStartDetoxEndurance?.();
+      } else if (action === 'reset-detox') {
+        callbacks.onResetDetoxEndurance?.();
       }
     });
 

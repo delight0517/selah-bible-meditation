@@ -215,6 +215,8 @@
       let activeCommunityCode = '';
       let friends = [];
       let latestInviteUrl = '';
+      let detoxEndurance = JSON.parse(localStorage.getItem('selah.detoxEndurance.v1') || '{"active":false,"startedAt":null,"days":0,"hours":0,"minutes":0,"elapsedMs":0,"source":"none","resetCount":0,"bestDurationMs":0}');
+      let memberEnduranceMap = {};
       let signup = false;
       let signupStartedAt = 0;
 
@@ -274,7 +276,9 @@
           friends,
           attendanceCount: stats.attendanceCount,
           reflectionCount: stats.reflectionCount,
-          latestInviteUrl
+          latestInviteUrl,
+          detoxEndurance,
+          memberEnduranceMap
         });
         $('accountBtn').textContent = token && username ? '@' + username : 'BlueCloud 연결';
         $('webSyncStatus').textContent = token && username
@@ -296,12 +300,22 @@
         try {
           const me = await request('/auth/me');
           username = me.username;
-          const [commRes, friendRes] = await Promise.all([
+          const [commRes, friendRes, detoxRes] = await Promise.all([
             request('/selah-communities'),
-            request('/friends').catch(() => ({ following: [] }))
+            request('/friends').catch(() => ({ following: [] })),
+            request('/detox-endurance').catch(() => null)
           ]);
           communities = commRes.communities || [];
           friends = friendRes.following || [];
+          if (detoxRes) {
+            detoxEndurance = detoxRes;
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxRes));
+          }
+          const names = [...new Set(communities.flatMap((g) => (g.members || []).map((m) => m.username)).filter(Boolean))].slice(0, 50);
+          if (names.length) {
+            const batch = await request('/detox-endurance/batch?usernames=' + encodeURIComponent(names.join(','))).catch(() => null);
+            memberEnduranceMap = batch?.entries || {};
+          }
           if (openCode && communities.some((c) => c.code === openCode)) {
             activeCommunityCode = openCode;
           } else if (!activeCommunityCode || !communities.some((c) => c.code === activeCommunityCode)) {
@@ -342,6 +356,37 @@
         onGithubLogin: startGithubLogin,
         onOpenReadingMode() { location.href = './index.html'; },
         onRefresh() { loadData(activeCommunityCode); },
+        async onStartDetoxEndurance() {
+          if (!token) {
+            if (!detoxEndurance.active) detoxEndurance = { ...detoxEndurance, active: true, startedAt: new Date().toISOString(), source: 'manual' };
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            toast('이 기기에서 Detox 버티기 기록을 시작했어요.');
+            return;
+          }
+          try {
+            detoxEndurance = await request('/detox-endurance/start', { method: 'POST', body: JSON.stringify({}) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            await loadData(activeCommunityCode);
+            toast('Detox 버티기 상태를 동기화했어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onResetDetoxEndurance() {
+          if (!confirm('Detox 앱 재설치/초기화로 버티기 기록을 새로 시작할까요?')) return;
+          if (!token) {
+            const prevMs = detoxEndurance.startedAt ? Math.max(0, Date.now() - Date.parse(detoxEndurance.startedAt)) : 0;
+            detoxEndurance = { active: true, startedAt: new Date().toISOString(), days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'manual', resetCount: (detoxEndurance.resetCount || 0) + 1, bestDurationMs: Math.max(prevMs, detoxEndurance.bestDurationMs || 0) };
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            return;
+          }
+          try {
+            detoxEndurance = await request('/detox-endurance/reset', { method: 'POST', body: JSON.stringify({}) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            await loadData(activeCommunityCode);
+            toast('버티기 기록을 초기화하고 다시 시작했어요.');
+          } catch (e) { toast(e.message); }
+        },
         onSelectCommunity(code) { activeCommunityCode = code; syncWidget(); },
         onModeChange(m) {
           $('tabCommunity').setAttribute('aria-selected', String(m === 'community'));

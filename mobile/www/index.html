@@ -908,7 +908,7 @@ function renderCommunityDetail(){
 async function loadCommunities(openCode=""){
  if(!token){selahCommunities=[];activeCommunityCode="";renderCommunityList();window.syncSelahCommunity3D?.();return}
  $("communityStatus").textContent=t("communityLoading");
- try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
+ try{const data=await request("/selah-communities");selahCommunities=data.communities||[];if(openCode&&selahCommunities.some(group=>group.code===openCode))activeCommunityCode=openCode;else if(activeCommunityCode&&!selahCommunities.some(group=>group.code===activeCommunityCode))activeCommunityCode="";renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.();loadDetoxEndurance()}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}
 }
 async function createCommunity(event){event.preventDefault();if(!token){$("accountBtn").click();return}const name=$("communityName").value.trim();if(!name)return;const button=event.submitter||event.currentTarget.querySelector("button");button.disabled=true;try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});$("communityName").value="";await loadCommunities(data.community.code);$("communityStatus").textContent=t("communityCreateSuccess")}catch(error){$("communityStatus").textContent=error.message||t("communityLoadFailed")}finally{button.disabled=false}}
 function parseCommunityInvite(raw){try{const url=new URL(raw.trim());return{code:url.searchParams.get("selahCommunity")||"",invite:url.searchParams.get("selahInvite")||""}}catch{const [code,invite]=raw.trim().split(":");return{code:code||"",invite:invite||""}}}
@@ -1084,6 +1084,51 @@ window.SelahTogetherBridge={
 <script src="./assets/together-history.js?v=history34"></script><script src="./assets/together-reading.js?v=history34"></script>
 <script src="./assets/selah-community-3d.js?v=1"></script>
 <script>
+let selahDetoxEndurance=JSON.parse(localStorage.getItem("selah.detoxEndurance.v1")||'{"active":false,"startedAt":null,"days":0,"hours":0,"minutes":0,"elapsedMs":0,"source":"none","resetCount":0,"bestDurationMs":0}'),selahMemberEnduranceMap={};
+async function loadDetoxEndurance(){
+ if(!token){selahMemberEnduranceMap={};window.syncSelahCommunity3D?.();return}
+ try{
+  const data=await request("/detox-endurance");
+  selahDetoxEndurance=data;
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(data));
+  const names=[...new Set(selahCommunities.flatMap(g=>(g.members||[]).map(m=>m.username)).filter(Boolean))].slice(0,50);
+  if(names.length){
+   const batch=await request("/detox-endurance/batch?usernames="+encodeURIComponent(names.join(",")));
+   selahMemberEnduranceMap=batch.entries||{};
+  }
+  window.syncSelahCommunity3D?.();
+ }catch{}
+}
+async function startDetoxEndurance(){
+ const nowIso=new Date().toISOString();
+ if(!token){
+  if(!selahDetoxEndurance.active){selahDetoxEndurance={...selahDetoxEndurance,active:true,startedAt:nowIso,source:"manual"}}
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+  window.syncSelahCommunity3D?.();toast("이 기기에서 Detox 버티기 기록을 시작했어요.");return;
+ }
+ try{
+  selahDetoxEndurance=await request("/detox-endurance/start",{method:"POST",body:JSON.stringify({})});
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+  await loadDetoxEndurance();
+  toast("Detox 버티기 상태를 동기화했어요.");
+ }catch(err){toast(err.message||"Detox 상태를 불러오지 못했어요.")}
+}
+async function resetDetoxEndurance(){
+ if(!window.confirm("Detox 앱 재설치/초기화로 버티기 기록을 새로 시작할까요? 이전 최고 기록은 저장됩니다."))return;
+ const nowIso=new Date().toISOString();
+ if(!token){
+  const prevMs=selahDetoxEndurance.startedAt?Math.max(0,Date.now()-Date.parse(selahDetoxEndurance.startedAt)):0;
+  selahDetoxEndurance={active:true,startedAt:nowIso,days:0,hours:0,minutes:0,elapsedMs:0,source:"manual",resetCount:(selahDetoxEndurance.resetCount||0)+1,bestDurationMs:Math.max(prevMs,selahDetoxEndurance.bestDurationMs||0)};
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+  window.syncSelahCommunity3D?.();toast("버티기 기록을 새로 시작했어요.");return;
+ }
+ try{
+  selahDetoxEndurance=await request("/detox-endurance/reset",{method:"POST",body:JSON.stringify({})});
+  localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
+  await loadDetoxEndurance();
+  toast("버티기 기록을 초기화하고 다시 시작했어요.");
+ }catch(err){toast(err.message||"Detox 초기화에 실패했어요.")}
+}
 (function(){
  const mount=$("selahCommunityAppView"),modeBar=$("selahModeBar");
  if(!mount||!modeBar||!window.SelahCommunity3D)return;
@@ -1094,7 +1139,9 @@ window.SelahTogetherBridge={
    onOpenAuth:()=>$("accountBtn").click(),
    onGithubLogin:startGithubAuth,
    onOpenReadingMode:()=>setSelahAppMode("reading"),
-   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends()]),
+   onRefresh:()=>Promise.all([loadCommunities(activeCommunityCode),loadFriends(),loadDetoxEndurance()]),
+   onStartDetoxEndurance:startDetoxEndurance,
+   onResetDetoxEndurance:resetDetoxEndurance,
    onSelectCommunity:code=>{activeCommunityCode=code;renderCommunityList();if(activeCommunityCode)renderCommunityDetail();window.syncSelahCommunity3D?.()},
    onModeChange:m=>{currentAppMode=m;$("selahTabMySpace").setAttribute("aria-selected",String(m==="my-space"));$("selahTabCommunity").setAttribute("aria-selected",String(m==="community"))},
    async onCreateCommunity(name){try{const data=await request("/selah-communities",{method:"POST",body:JSON.stringify({name})});await loadCommunities(data.community.code);toast(t("communityCreateSuccess"))}catch(err){toast(err.message||t("communityLoadFailed"))}},
@@ -1122,7 +1169,9 @@ window.SelahTogetherBridge={
    attendanceCount:Array.isArray(db.attendanceDays)?db.attendanceDays.length:0,
    reflectionCount:Array.isArray(db.reflections)?db.reflections.length:0,
    currentPassageRef:currentPassage?.()?.ref||"",
-   latestInviteUrl:latestCommunityInvite?.url||""
+   latestInviteUrl:latestCommunityInvite?.url||"",
+   detoxEndurance:selahDetoxEndurance,
+   memberEnduranceMap:selahMemberEnduranceMap
   });
  };
  function setSelahAppMode(mode){

@@ -1860,13 +1860,14 @@
     },
     {
       "id": "selah-community-3d-github-auth",
-      "revision": 1,
-      "title": "Selah 3D Community & My Space with GitHub BlueCloud Login",
+      "revision": 2,
+      "title": "Selah 3D Community & My Space with Detox Endurance & GitHub BlueCloud Login",
       "acceptance": [
         "누구나 GitHub OAuth를 통해 BlueCloud에 로그인 및 자동 가입할 수 있다.",
         "셀라 앱 안에 말씀 묵상, 내 공간, 3D 커뮤니티 전환 뷰가 제공된다.",
         "3D 커뮤니티 및 내 공간은 WePlay 스타일의 가벼운 3D 캔버스 공간으로 아바타 이동, 꾸미기, 말풍선, 이모티콘을 지원한다.",
-        "커뮤니티 초대 링크 생성 및 BlueCloud 친구 초대가 앱과 웹(community.html) 모두에서 동작한다."
+        "커뮤니티 초대 링크 생성 및 BlueCloud 친구 초대가 앱과 웹(community.html) 모두에서 동작한다.",
+        "내 공간과 3D 커뮤니티에서 Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 표시된다."
       ],
       "paths": [
         "index.html",
@@ -1883,32 +1884,32 @@
         "web": {
           "owner": "Selah web community & auth",
           "state": "implemented",
-          "appliedRevision": 1,
+          "appliedRevision": 2,
           "source": "main local commit candidate (index.html, community.html, assets/selah-community-3d.js, styles/selah-community-3d.css)",
           "build": "Source verified locally via scripts/test-community-3d.cjs; hosted Pages deployment pending push.",
-          "evidence": "In-app 3D Community/My Space tabs, standalone community.html, and GitHub BlueCloud login flow verified by automated source and runtime tests."
+          "evidence": "In-app 3D Community/My Space tabs, standalone community.html, Detox endurance HUD/3D pillar/member badges, and GitHub BlueCloud login flow verified by automated source and runtime tests."
         },
         "windows": {
           "owner": "Platform contract",
           "state": "implemented",
-          "appliedRevision": 1,
+          "appliedRevision": 2,
           "source": "Shared hosted web source used by Windows shell",
           "build": "Source only; hosted deployment pending push.",
-          "evidence": "Windows shell loads the canonical hosted source which includes the 3D community/my-space tabs and GitHub BlueCloud login."
+          "evidence": "Windows shell loads the canonical hosted source which includes the 3D community/my-space tabs, Detox endurance display, and GitHub BlueCloud login."
         },
         "macos": {
           "owner": "Platform contract",
           "state": "not_applicable",
-          "appliedRevision": 1,
+          "appliedRevision": 2,
           "reason": "This slice targets the shared web/Capacitor Selah experience and standalone community.html; the native macOS Swift wrapper is unchanged.",
           "evidence": "No macos/ native Swift files were modified in this slice."
         },
         "ios": {
           "owner": "Selah iOS bundle",
           "state": "implemented",
-          "appliedRevision": 1,
+          "appliedRevision": 2,
           "source": "Generated Capacitor mobile/www bundle from shared source",
-          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.39 (130); Xcode archive/device install pending.",
+          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.40 (131); Xcode archive/device install pending.",
           "evidence": "npm/node copy-web sync and check-platform-source verified identical shared bundle in mobile/www."
         }
       }

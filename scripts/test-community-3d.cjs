@@ -33,6 +33,7 @@ assert.match(indexHtml, /\/api\/auth\/github\?/, 'index.html must trigger BlueCl
 assert.match(indexHtml, /selahAuthToken/, 'index.html must consume selahAuthToken from OAuth redirect');
 assert.match(indexHtml, /assets\/selah-community-3d\.js/, 'index.html must load selah-community-3d.js');
 assert.match(indexHtml, /styles\/selah-community-3d\.css/, 'index.html must load selah-community-3d.css');
+assert.match(indexHtml, /detox-endurance/, 'index.html must integrate /detox-endurance');
 
 // 3. Validate standalone web community.html
 const communityHtml = read('community.html');
@@ -41,6 +42,8 @@ assert.match(communityHtml, /id="githubLoginButton"/, 'community.html must inclu
 assert.match(communityHtml, /selahAuthToken/, 'community.html must handle OAuth return token');
 assert.match(communityHtml, /selahCommunity/, 'community.html must support community invite URLs');
 assert.match(communityHtml, /SelahCommunity3D\.create/, 'community.html must instantiate SelahCommunity3D');
+assert.match(communityHtml, /detox-endurance/, 'community.html must integrate /detox-endurance');
+assert.match(engineSrc, /data-3d-detox-badge/, 'selah-community-3d.js must render Detox endurance HUD badge');
 
 // 4. Validate mobile/www parity copies
 for (const rel of ['community.html', 'styles/selah-community-3d.css', 'assets/selah-community-3d.js', 'index.html']) {
