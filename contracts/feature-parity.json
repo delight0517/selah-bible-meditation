@@ -1860,8 +1860,8 @@
     },
     {
       "id": "selah-community-3d-github-auth",
-      "revision": 6,
-      "title": "Selah 3D Community & My Space with Live Plaza Chat, Prayer Wall, Detox Garden, Profile & GitHub Login",
+      "revision": 7,
+      "title": "Selah 3D Community & My Space with Desktop Expedition 2D, Live Chat, Prayer Wall & GitHub Login",
       "acceptance": [
         "누구나 GitHub OAuth를 통해 BlueCloud에 로그인 및 자동 가입할 수 있다.",
         "셀라 앱 안에 말씀 묵상, 내 공간, 3D 커뮤니티 전환 뷰가 제공된다.",
@@ -1871,13 +1871,15 @@
         "유튜브 차단, 다른 브라우저 사용 안 함 등 차단 단계를 설정할수록 내 3D 공간의 밭과 나무가 자란다.",
         "사용자가 자신의 닉네임과 프로필 사진(프사)을 설정하고 3D 공간에 표시할 수 있다.",
         "3D 공간 안의 게시판에 기도제목과 메모를 벽에 붙이듯이 작성하고 다른 이들이 볼 수 있다.",
-        "3D 광장에 모여서 실시간으로 함께 대화하고 나눌 수 있다."
+        "3D 광장에 모여서 실시간으로 함께 대화하고 나눌 수 있다.",
+        "데스크톱 원정대 2D 미니게임에서 전사를 기르고, 앱 사용·건강 지표에 따라 스탯 유리함과 새로운 족속이 해금된다."
       ],
       "paths": [
         "index.html",
         "community.html",
         "styles/selah-community-3d.css",
         "assets/selah-community-3d.js",
+        "assets/selah-expedition-2d.js",
         "SHARED_APP_BUILD.json",
         "mobile/scripts/copy-web.mjs",
         "mobile/www/",
@@ -1888,32 +1890,32 @@
         "web": {
           "owner": "Selah web community & auth",
           "state": "implemented",
-          "appliedRevision": 6,
-          "source": "main local commit candidate (index.html, community.html, assets/selah-community-3d.js, styles/selah-community-3d.css)",
+          "appliedRevision": 7,
+          "source": "main local commit candidate (index.html, community.html, assets/selah-community-3d.js, assets/selah-expedition-2d.js, styles/selah-community-3d.css)",
           "build": "Source verified locally via scripts/test-community-3d.cjs; hosted Pages deployment pending push.",
-          "evidence": "In-app 3D Community/My Space tabs, standalone community.html, live plaza chat & presence, 3D Prayer/Memo Wall board, Detox endurance & blocking-stage 3D garden growth, nickname/avatar customization, and GitHub BlueCloud login verified."
+          "evidence": "In-app 3D Community/My Space tabs, standalone community.html, Desktop Expedition 2D mini-game with tribe unlocks, live plaza chat, 3D Prayer/Memo Wall board, Detox endurance & garden growth, profile customization, and GitHub BlueCloud login verified."
         },
         "windows": {
           "owner": "Platform contract",
           "state": "implemented",
-          "appliedRevision": 6,
+          "appliedRevision": 7,
           "source": "Shared hosted web source used by Windows shell",
           "build": "Source only; hosted deployment pending push.",
-          "evidence": "Windows shell loads the canonical hosted source which includes live plaza chat, 3D Prayer/Memo Wall board, nickname/avatar customization, 3D community/my-space tabs, Detox endurance & growing 3D garden, and GitHub BlueCloud login."
+          "evidence": "Windows shell loads the canonical hosted source including Desktop Expedition 2D mini-game, live plaza chat, 3D Prayer/Memo Wall, profile customization, Detox endurance & growing 3D garden, and GitHub BlueCloud login."
         },
         "macos": {
           "owner": "Platform contract",
           "state": "not_applicable",
-          "appliedRevision": 6,
+          "appliedRevision": 7,
           "reason": "This slice targets the shared web/Capacitor Selah experience and standalone community.html; the native macOS Focus Fence integration lives in 4vpnBlocker/VeliMac.",
           "evidence": "No macos/ native Swift files were modified in this slice."
         },
         "ios": {
           "owner": "Selah iOS bundle",
           "state": "implemented",
-          "appliedRevision": 6,
+          "appliedRevision": 7,
           "source": "Generated Capacitor mobile/www bundle from shared source",
-          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.45 (136); Xcode archive/device install pending.",
+          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.46 (137); Xcode archive/device install pending.",
           "evidence": "npm/node copy-web sync and check-platform-source verified identical shared bundle in mobile/www."
         }
       }

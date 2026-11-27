@@ -55,6 +55,19 @@ assert.match(engineSrc, /data-3d-plaza-chat-form/, 'selah-community-3d.js must i
 assert.match(indexHtml, /\/plaza-chat/, 'index.html must integrate /plaza-chat');
 assert.match(communityHtml, /\/plaza-chat/, 'community.html must integrate /plaza-chat');
 
+// 5. Validate Desktop Expedition 2D mini-game & tribe unlocks
+const expSrc = read('assets/selah-expedition-2d.js');
+vm.runInNewContext(expSrc, sandbox, { filename: 'assets/selah-expedition-2d.js' });
+assert.equal(typeof sandbox.SelahExpedition2D?.mount, 'function', 'SelahExpedition2D.mount must be exported');
+assert.equal(sandbox.SelahExpedition2D.TRIBES.length, 5, 'Must provide 5 unlockable tribes');
+const lowBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 0, detoxDays: 0, attendanceCount: 0, reflectionCount: 0 });
+const highBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 5, detoxDays: 3, attendanceCount: 5, reflectionCount: 3 });
+assert.ok(highBuffs.atkBonusPct > lowBuffs.atkBonusPct, 'Healthy app usage must boost attack bonus');
+assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(lowBuffs)).length, 1);
+assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(highBuffs)).length, 5);
+assert.match(indexHtml, /selah-expedition-2d\.js/, 'index.html must load selah-expedition-2d.js');
+assert.match(communityHtml, /selah-expedition-2d\.js/, 'community.html must load selah-expedition-2d.js');
+
 // 4. Validate mobile/www parity copies
 for (const rel of ['community.html', 'styles/selah-community-3d.css', 'assets/selah-community-3d.js', 'index.html']) {
   const rootBytes = read(rel).replace(/\r\n/g, '\n');

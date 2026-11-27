@@ -150,6 +150,7 @@
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="reset-cam" title="시점 초기화">🧭 시점</button>
             </div>
             <div class="selah-hud-cluster">
+              <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-game">⚔️ 2D 원정대</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-chat">💬 대화</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-board">📌 게시판</button>
               <button type="button" class="selah-pill selah-pill-btn" data-3d-action="toggle-avatar">🎨 아바타</button>
@@ -172,6 +173,7 @@
             </form>
           </div>
         </div>
+        <section class="selah-space-card" data-3d-expedition-card hidden></section>
         <div class="selah-space-grid" data-3d-panels></div>
       </div>
     `;
@@ -187,7 +189,22 @@
     const invitePopover = container.querySelector('[data-3d-popover="invite"]');
     const boardPopover = container.querySelector('[data-3d-popover="board"]');
     const chatPopover = container.querySelector('[data-3d-popover="chat"]');
+    const expeditionCard = container.querySelector('[data-3d-expedition-card]');
     const panelsEl = container.querySelector('[data-3d-panels]');
+    let expeditionInstance = null;
+    let expeditionOpen = false;
+
+    function syncExpeditionContext() {
+      if (!expeditionInstance) return;
+      const dStats = computeDetoxStats(state.detoxEndurance);
+      expeditionInstance.updateContext({
+        stageCount: dStats.stageCount,
+        detoxDays: dStats.days,
+        attendanceCount: state.attendanceCount || 0,
+        reflectionCount: state.reflectionCount || 0,
+        growthLevel: dStats.growthLevel
+      });
+    }
     const chatForm = container.querySelector('[data-3d-chat-form]');
     const chatInput = container.querySelector('[data-3d-chat-input]');
 
@@ -1404,6 +1421,21 @@
       } else if (action === 'toggle-chat') {
         activePopover = activePopover === 'chat' ? '' : 'chat';
         renderPopovers();
+      } else if (action === 'toggle-game') {
+        expeditionOpen = !expeditionOpen;
+        expeditionCard.hidden = !expeditionOpen;
+        if (expeditionOpen && !expeditionInstance && global.SelahExpedition2D) {
+          const dStats = computeDetoxStats(state.detoxEndurance);
+          expeditionInstance = global.SelahExpedition2D.mount(expeditionCard, {
+            stageCount: dStats.stageCount,
+            detoxDays: dStats.days,
+            attendanceCount: state.attendanceCount || 0,
+            reflectionCount: state.reflectionCount || 0,
+            growthLevel: dStats.growthLevel
+          });
+        } else if (expeditionOpen) {
+          syncExpeditionContext();
+        }
       } else if (action === 'close-popover') {
         activePopover = '';
         renderPopovers();
@@ -1526,6 +1558,7 @@
       refreshHUD();
       renderPopovers();
       renderPanels();
+      syncExpeditionContext();
     }
 
     function pause() {
@@ -1540,6 +1573,7 @@
     function destroy() {
       destroyed = true;
       cancelAnimationFrame(rafId);
+      expeditionInstance?.destroy?.();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     }

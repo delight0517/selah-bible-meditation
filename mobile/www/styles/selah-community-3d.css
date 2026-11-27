@@ -535,6 +535,50 @@
   font-size: 11.5px;
 }
 
+.selah-exp-shell {
+  display: grid;
+  gap: 10px;
+}
+
+.selah-exp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.selah-exp-head > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.selah-exp-tribes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selah-exp-stage-wrap {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line, #e4dfd2);
+}
+
+.selah-exp-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.selah-exp-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 720px) {
   .selah-3d-stage {
     height: clamp(360px, 56dvh, 520px);
