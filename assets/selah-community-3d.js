@@ -86,6 +86,8 @@
     let state = {
       token: '',
       username: '',
+      nickname: '',
+      avatar: '',
       communities: [],
       activeCommunityCode: '',
       activeSessionId: '',
@@ -286,10 +288,34 @@
       return `🛡️ ${s.days}일 · 🌱 ${s.stageCount}단계`;
     }
 
+    const avatarImageCache = new Map();
+    function getAvatarImage(src) {
+      if (!src) return null;
+      let entry = avatarImageCache.get(src);
+      if (!entry) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        entry = { img, ready: false };
+        img.onload = () => { entry.ready = true; };
+        img.src = src;
+        avatarImageCache.set(src, entry);
+      }
+      return entry.ready ? entry.img : null;
+    }
+
+    function displayNameFor(username, fallbackNickname = '') {
+      if (fallbackNickname) return fallbackNickname;
+      if (username === state.username && state.nickname) return state.nickname;
+      const memberMeta = state.memberEnduranceMap?.[username];
+      if (memberMeta?.nickname) return memberMeta.nickname;
+      return username ? `@${username}` : '나 (Guest)';
+    }
+
     function refreshHUD() {
       const community = currentCommunity();
+      const selfLabel = state.nickname || (state.username ? `@${state.username}` : '');
       if (mode === 'my-space') {
-        spaceBadge.textContent = `🌿 ${state.username ? `@${state.username}의 셀라 정원` : '내 공간 · 셀라 정원'}`;
+        spaceBadge.textContent = `🌿 ${selfLabel ? `${selfLabel}의 셀라 정원` : '내 공간 · 셀라 정원'}`;
         onlineBadge.textContent = `🔥 ${state.attendanceCount || 0}일 출석 · ✍️ ${state.reflectionCount || 0}편`;
       } else {
         const count = community ? community.members.length : actors.length + 1;
@@ -297,7 +323,7 @@
         onlineBadge.textContent = `👥 ${count}명`;
       }
       if (detoxBadge) detoxBadge.textContent = formatDetoxShort(state.detoxEndurance);
-      authChip.textContent = state.token && state.username ? `@${state.username}` : 'BlueCloud / GitHub 로그인';
+      authChip.textContent = state.token && state.username ? (state.nickname || `@${state.username}`) : 'BlueCloud / GitHub 로그인';
     }
 
     function renderPopovers() {
@@ -305,11 +331,26 @@
       invitePopover.hidden = activePopover !== 'invite';
 
       if (activePopover === 'avatar') {
+        const curNick = state.nickname || '';
         avatarPopover.innerHTML = `
           <div class="selah-popover-head">
-            <strong>🎨 내 3D 아바타 꾸미기</strong>
+            <strong>🎨 내 3D 아바타 &amp; 프로필</strong>
             <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
           </div>
+          <form data-3d-profile-form style="display:grid;gap:8px;margin-bottom:12px">
+            <label class="selah-space-muted" for="selah3dNickname">내 닉네임</label>
+            <div style="display:flex;gap:6px">
+              <input id="selah3dNickname" type="text" maxlength="32" value="${esc(curNick)}" placeholder="예: 은혜나무" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line,#e4dfd2);border-radius:8px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
+              <button type="submit" class="btn secondary">저장</button>
+            </div>
+            <label class="selah-space-muted" for="selah3dAvatarFile">프로필 사진(프사)</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              ${state.avatar
+                ? `<img src="${esc(state.avatar)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line,#e4dfd2)">`
+                : `<span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--paper,#f5f2eb);border:1px solid var(--line,#e4dfd2)">🙂</span>`}
+              <input id="selah3dAvatarFile" type="file" accept="image/*" data-3d-avatar-file style="font-size:12px;min-width:0;flex:1">
+            </div>
+          </form>
           <div class="selah-space-muted">옷 색상</div>
           <div class="selah-swatch-row">
             ${OUTFIT_COLORS.map((c) => `
@@ -706,9 +747,11 @@
       const depth = ((actor.x - camera.targetX) * Math.sin(camera.yaw) + (actor.z - camera.targetZ) * Math.cos(camera.yaw)) * Math.cos(camera.pitch) + (0.6 + bob) * Math.sin(camera.pitch);
       const color = isSelf ? avatarPrefs.color : actor.color;
       const accessory = isSelf ? avatarPrefs.accessory : actor.accessory;
-      const baseName = isSelf ? (state.username ? `@${state.username}` : '나 (Guest)') : `@${actor.username}`;
+      const baseName = isSelf ? displayNameFor(state.username, state.nickname) : displayNameFor(actor.username);
       const actorEndurance = isSelf ? computeDetoxStats(state.detoxEndurance) : state.memberEnduranceMap?.[actor.username];
       const name = actorEndurance?.active ? `${baseName} · 🛡️${actorEndurance.days}일` : baseName;
+      const avatarSrc = isSelf ? state.avatar : state.memberEnduranceMap?.[actor.username]?.avatar;
+      const avatarImg = getAvatarImage(avatarSrc);
 
       drawList.push({
         depth,
@@ -758,33 +801,47 @@
           ctx.ellipse(body.sx + torsoW * 1.05, body.sy - swing * 14, 0.085 * body.scale, 0.16 * body.scale, -0.2, 0, Math.PI * 2);
           ctx.fill();
 
-          // Head
+          // Head (uses uploaded profile picture inside circular clip when available)
           const hr = 0.29 * head.scale;
-          const headGrad = ctx.createRadialGradient(head.sx - hr * 0.25, head.sy - hr * 0.3, hr * 0.1, head.sx, head.sy, hr);
-          headGrad.addColorStop(0, '#fff4e6');
-          headGrad.addColorStop(1, '#f3d6b8');
-          ctx.beginPath();
-          ctx.arc(head.sx, head.sy, hr, 0, Math.PI * 2);
-          ctx.fillStyle = headGrad;
-          ctx.fill();
-
-          // Eyes & cheeks
-          const blink = Math.sin(now * 0.002 + actor.homeX || 0) > 0.985;
-          ctx.fillStyle = '#252924';
-          if (blink) {
-            ctx.fillRect(head.sx - hr * 0.36, head.sy - hr * 0.04, hr * 0.18, 2);
-            ctx.fillRect(head.sx + hr * 0.18, head.sy - hr * 0.04, hr * 0.18, 2);
-          } else {
+          if (avatarImg) {
+            ctx.save();
             ctx.beginPath();
-            ctx.arc(head.sx - hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
-            ctx.arc(head.sx + hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
+            ctx.arc(head.sx, head.sy, hr, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(avatarImg, head.sx - hr, head.sy - hr, hr * 2, hr * 2);
+            ctx.restore();
+            ctx.beginPath();
+            ctx.arc(head.sx, head.sy, hr, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          } else {
+            const headGrad = ctx.createRadialGradient(head.sx - hr * 0.25, head.sy - hr * 0.3, hr * 0.1, head.sx, head.sy, hr);
+            headGrad.addColorStop(0, '#fff4e6');
+            headGrad.addColorStop(1, '#f3d6b8');
+            ctx.beginPath();
+            ctx.arc(head.sx, head.sy, hr, 0, Math.PI * 2);
+            ctx.fillStyle = headGrad;
+            ctx.fill();
+
+            // Eyes & cheeks
+            const blink = Math.sin(now * 0.002 + actor.homeX || 0) > 0.985;
+            ctx.fillStyle = '#252924';
+            if (blink) {
+              ctx.fillRect(head.sx - hr * 0.36, head.sy - hr * 0.04, hr * 0.18, 2);
+              ctx.fillRect(head.sx + hr * 0.18, head.sy - hr * 0.04, hr * 0.18, 2);
+            } else {
+              ctx.beginPath();
+              ctx.arc(head.sx - hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
+              ctx.arc(head.sx + hr * 0.28, head.sy - hr * 0.03, Math.max(1.5, hr * 0.11), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(235,130,120,0.42)';
+            ctx.beginPath();
+            ctx.arc(head.sx - hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
+            ctx.arc(head.sx + hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
             ctx.fill();
           }
-          ctx.fillStyle = 'rgba(235,130,120,0.42)';
-          ctx.beginPath();
-          ctx.arc(head.sx - hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
-          ctx.arc(head.sx + hr * 0.45, head.sy + hr * 0.18, hr * 0.14, 0, Math.PI * 2);
-          ctx.fill();
 
           // Accessory
           if (accessory === 'sprout') {
@@ -1212,15 +1269,37 @@
       }
     });
 
-    container.addEventListener('change', (e) => {
+    container.addEventListener('change', async (e) => {
       if (e.target.matches('[data-3d-session-select]')) {
         state.activeSessionId = e.target.value;
         renderPanels();
+      } else if (e.target.matches('[data-3d-avatar-file]')) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const bmp = await createImageBitmap(file);
+          const side = 160;
+          const off = document.createElement('canvas');
+          off.width = side;
+          off.height = side;
+          const octx = off.getContext('2d');
+          const minDim = Math.min(bmp.width, bmp.height);
+          const sx = (bmp.width - minDim) * 0.5;
+          const sy = (bmp.height - minDim) * 0.5;
+          octx.drawImage(bmp, sx, sy, minDim, minDim, 0, 0, side, side);
+          bmp.close();
+          const dataUrl = off.toDataURL('image/jpeg', 0.82);
+          callbacks.onSaveProfile?.({ avatarDataUrl: dataUrl });
+        } catch {}
       }
     });
 
     container.addEventListener('submit', (e) => {
-      if (e.target.matches('[data-3d-create-form]')) {
+      if (e.target.matches('[data-3d-profile-form]')) {
+        e.preventDefault();
+        const nick = e.target.querySelector('#selah3dNickname')?.value.trim() ?? '';
+        callbacks.onSaveProfile?.({ nickname: nick });
+      } else if (e.target.matches('[data-3d-create-form]')) {
         e.preventDefault();
         const name = e.target.querySelector('[data-3d-create-name]')?.value.trim();
         if (name) callbacks.onCreateCommunity?.(name);

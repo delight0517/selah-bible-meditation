@@ -45,6 +45,9 @@ assert.match(communityHtml, /SelahCommunity3D\.create/, 'community.html must ins
 assert.match(communityHtml, /detox-endurance/, 'community.html must integrate /detox-endurance');
 assert.match(engineSrc, /data-3d-detox-badge/, 'selah-community-3d.js must render Detox endurance HUD badge');
 assert.match(engineSrc, /data-3d-block-stage/, 'selah-community-3d.js must render blocking stage toggles for 3D garden growth');
+assert.match(engineSrc, /data-3d-profile-form/, 'selah-community-3d.js must include nickname & avatar profile form');
+assert.match(indexHtml, /\/account\/nickname/, 'index.html must sync nickname with BlueCloud');
+assert.match(communityHtml, /\/account\/avatar/, 'community.html must sync avatar with BlueCloud');
 
 // 4. Validate mobile/www parity copies
 for (const rel of ['community.html', 'styles/selah-community-3d.css', 'assets/selah-community-3d.js', 'index.html']) {
