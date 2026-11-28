@@ -1,11 +1,11 @@
 {
   "appId": "selah",
-  "version": "1.0.51",
-  "build": 142,
+  "version": "1.0.52",
+  "build": 143,
   "dataContractVersion": 1,
   "source": "https://delight0517.github.io/selah-bible-meditation/",
   "files": {
-    "SHARED_APP_BUILD.json": "3e591c7fb43c24affa521b655316b6f8c5c32b7756f554d6c42296a264a82413",
+    "SHARED_APP_BUILD.json": "1134a4bc1f9c8d02b6f1dffb3a317b90c74c89491694523306fab05647887cc1",
     "assets/COUNTRY-REGION-DATA-LICENSE.txt": "a02cfcf8c0671fd1322ef45356e027407104305fc5222bf6a13a534e2f82e1b5",
     "assets/MATERIAL-ICONS-LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
     "assets/MATERIAL-ICONS-NOTICE.txt": "c783fe6c609e28c6442b3e8aece00e8a1a9afdcf5c78e1a9566877523d0cea78",
@@ -37,7 +37,7 @@
     "assets/selah-camera-gesture-worker.js": "c417032c5baf3573ff21c752792b5df3bead1e5ca19b600680dd951e4f0dea4d",
     "assets/selah-camera-gestures.css": "cdb32ad58fb82325638d94771f6c8b04da3124df87cc391a91bd13b3bebd13c0",
     "assets/selah-camera-gestures.js": "d048fcbb9019080d9f75d298d06115d71ca90434c08e8ca5c29e71c6d7234bf7",
-    "assets/selah-community-3d.js": "d73cc58cadd83797de76d504fa712d947a92022fcb415159b524264846ebcb7c",
+    "assets/selah-community-3d.js": "eed5e17ac303dad4a4a90557a3d20c743bc67a3ea119bdb0a360358992a5949d",
     "assets/selah-expedition-2d.js": "33cbb4d5ea02f75e5f6fb33630d9aede09bb90f22eda873c6c0b2a2c97b90ac5",
     "assets/selah-focus-session.js": "3d56d9949cfa8c3efd196446c62672f7dc52e06240578ae1bedbd91608756f3c",
     "assets/selah-gesture-classifier.js": "07361d66aa78ca94c5063a1585b85563604bd73a45a4679bca0c2b07b8b583d6",

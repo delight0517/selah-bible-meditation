@@ -1710,12 +1710,19 @@
     try {
       return await requestFn('/detox-endurance');
     } catch {
-      const [detoxDoc, ffDoc, ytDoc, vpnDoc] = await Promise.all([
-        requestFn('/cloud/state/detox-endurance').catch(() => null),
-        requestFn('/cloud/state/focus-fense').catch(() => null),
-        requestFn('/cloud/state/youtubeUsage').catch(() => null),
-        requestFn('/cloud/state/fourVpnRules').catch(() => null)
+      const unwrap = (res) => (res && typeof res === 'object' && res.state && typeof res.state === 'object') ? res.state : res;
+      const [detoxRaw, pomRaw, ffRaw, ytRaw, vpnRaw] = await Promise.all([
+        requestFn('/cloud-state/detox-endurance').catch(() => null),
+        requestFn('/cloud-state/pomodoroCloud').catch(() => null),
+        requestFn('/cloud-state/focus-fense').catch(() => null),
+        requestFn('/cloud-state/youtubeUsage').catch(() => null),
+        requestFn('/cloud-state/fourVpnRules').catch(() => null)
       ]);
+      const detoxDoc = unwrap(detoxRaw);
+      const pomDoc = unwrap(pomRaw);
+      const ffDoc = unwrap(ffRaw);
+      const ytDoc = unwrap(ytRaw);
+      const vpnDoc = unwrap(vpnRaw);
       const parseTs = (v) => {
         if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v > 1e12 ? v : v * 1000;
         if (typeof v === 'string' && v.trim()) { const ms = Date.parse(v.trim()); return Number.isFinite(ms) && ms > 0 ? ms : null; }
@@ -1724,6 +1731,17 @@
       let startedMs = parseTs(detoxDoc?.startedAt);
       let source = startedMs ? (detoxDoc.source || 'manual') : 'none';
       if (!startedMs && !detoxDoc?.cleared) {
+        if (pomDoc?.activityReports && typeof pomDoc.activityReports === 'object') {
+          for (const [k, entry] of Object.entries(pomDoc.activityReports)) {
+            if (k.startsWith('ios-') || String(entry?.deviceName || '').toLowerCase().includes('detox')) {
+              const ms = parseTs(entry?.observedAt) || parseTs(entry?.lastActivityAt);
+              if (ms && ms <= Date.now() && (!startedMs || ms < startedMs)) {
+                startedMs = ms;
+                source = 'detox_app';
+              }
+            }
+          }
+        }
         const sources = [
           ['focus-fense', ffDoc],
           ['youtubeUsage', ytDoc],
@@ -1784,7 +1802,8 @@
     try {
       return await requestFn(endpoint[0], { method: endpoint[1], body: JSON.stringify(endpoint[2]) });
     } catch {
-      const existing = await requestFn('/cloud/state/detox-endurance').catch(() => null);
+      const rawExisting = await requestFn('/cloud-state/detox-endurance').catch(() => null);
+      const existing = (rawExisting && typeof rawExisting === 'object' && rawExisting.state && typeof rawExisting.state === 'object') ? rawExisting.state : rawExisting;
       const nowIso = new Date().toISOString();
       const base = existing && typeof existing === 'object' ? { ...existing } : {};
       delete base.cleared;
@@ -1804,7 +1823,7 @@
       } else if (action === 'stages') {
         base.stages = { ...(base.stages || {}), ...(payload.stages || {}) };
       }
-      await requestFn('/cloud/state/detox-endurance', { method: 'PUT', body: JSON.stringify(base) }).catch(() => null);
+      await requestFn('/cloud-state/detox-endurance', { method: 'PUT', body: JSON.stringify(base) }).catch(() => null);
       return loadDetoxWithFallback(requestFn, { ...current, ...base, active: Boolean(base.startedAt) });
     }
   }
