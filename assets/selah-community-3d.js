@@ -1706,5 +1706,108 @@
     };
   }
 
-  global.SelahCommunity3D = { create, OUTFIT_COLORS, ACCESSORIES };
+  async function loadDetoxWithFallback(requestFn, current = {}) {
+    try {
+      return await requestFn('/detox-endurance');
+    } catch {
+      const [detoxDoc, ffDoc, ytDoc, vpnDoc] = await Promise.all([
+        requestFn('/cloud/state/detox-endurance').catch(() => null),
+        requestFn('/cloud/state/focus-fense').catch(() => null),
+        requestFn('/cloud/state/youtubeUsage').catch(() => null),
+        requestFn('/cloud/state/fourVpnRules').catch(() => null)
+      ]);
+      const parseTs = (v) => {
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v > 1e12 ? v : v * 1000;
+        if (typeof v === 'string' && v.trim()) { const ms = Date.parse(v.trim()); return Number.isFinite(ms) && ms > 0 ? ms : null; }
+        return null;
+      };
+      let startedMs = parseTs(detoxDoc?.startedAt);
+      let source = startedMs ? (detoxDoc.source || 'manual') : 'none';
+      if (!startedMs && !detoxDoc?.cleared) {
+        const sources = [
+          ['focus-fense', ffDoc],
+          ['youtubeUsage', ytDoc],
+          ['fourVpnRules', vpnDoc]
+        ];
+        for (const [appId, doc] of sources) {
+          if (!doc || typeof doc !== 'object') continue;
+          for (const raw of [doc.startedAt, doc.installedAt, doc.createdAt, doc.updatedAt, doc.focusFenseYoutubeBudgetV1?.updatedAt, doc.scheduleLock?.updatedAt]) {
+            const ms = parseTs(raw);
+            if (ms && ms <= Date.now() && (!startedMs || ms < startedMs)) {
+              startedMs = ms;
+              source = `sync:${appId}`;
+            }
+          }
+        }
+      }
+      if (!startedMs && current?.startedAt) {
+        startedMs = parseTs(current.startedAt);
+        if (startedMs) source = current.source || 'manual';
+      }
+      const stages = {
+        youtube_block: Boolean(detoxDoc?.stages?.youtube_block ?? (ytDoc || ffDoc?.focusFenseYoutubeBudgetV1 || current?.stages?.youtube_block)),
+        single_browser: Boolean(detoxDoc?.stages?.single_browser ?? current?.stages?.single_browser),
+        adult_block: Boolean(detoxDoc?.stages?.adult_block ?? (vpnDoc && Object.keys(vpnDoc).length > 1 ? true : current?.stages?.adult_block)),
+        uninstall_guard: Boolean(detoxDoc?.stages?.uninstall_guard ?? current?.stages?.uninstall_guard),
+        schedule_lock: Boolean(detoxDoc?.stages?.schedule_lock ?? (ffDoc?.scheduleLock || current?.stages?.schedule_lock))
+      };
+      const active = Boolean(startedMs && startedMs <= Date.now());
+      const elapsedMs = active ? Math.max(0, Date.now() - startedMs) : 0;
+      const totalMin = Math.floor(elapsedMs / 60000);
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const minutes = totalMin % 60;
+      const stageCount = Object.values(stages).filter(Boolean).length;
+      return {
+        active,
+        startedAt: active ? new Date(startedMs).toISOString() : null,
+        elapsedMs,
+        days,
+        hours,
+        minutes,
+        source,
+        resetCount: Number(detoxDoc?.resetCount ?? current?.resetCount ?? 0),
+        bestDurationMs: Math.max(elapsedMs, Number(detoxDoc?.bestDurationMs ?? current?.bestDurationMs ?? 0)),
+        stages,
+        stageCount,
+        growthLevel: stageCount * 2 + (active ? Math.min(10, Math.floor(days / 2) + 1) : 0)
+      };
+    }
+  }
+
+  async function mutateDetoxWithFallback(requestFn, action, payload = {}, current = {}) {
+    const endpoint = action === 'stages'
+      ? ['/detox-endurance/stages', 'PUT', { stages: payload.stages || {} }]
+      : action === 'reset'
+        ? ['/detox-endurance/reset', 'POST', {}]
+        : ['/detox-endurance/start', 'POST', {}];
+    try {
+      return await requestFn(endpoint[0], { method: endpoint[1], body: JSON.stringify(endpoint[2]) });
+    } catch {
+      const existing = await requestFn('/cloud/state/detox-endurance').catch(() => null);
+      const nowIso = new Date().toISOString();
+      const base = existing && typeof existing === 'object' ? { ...existing } : {};
+      delete base.cleared;
+      if (action === 'start') {
+        if (!base.startedAt) {
+          base.startedAt = current?.startedAt || nowIso;
+          base.source = current?.source && current.source !== 'none' ? current.source : 'manual';
+        }
+        base.lastConfirmedAt = nowIso;
+      } else if (action === 'reset') {
+        const prevMs = base.startedAt ? Math.max(0, Date.now() - Date.parse(base.startedAt)) : 0;
+        base.bestDurationMs = Math.max(prevMs, Number(base.bestDurationMs || current?.bestDurationMs || 0));
+        base.resetCount = Number(base.resetCount || 0) + 1;
+        base.startedAt = nowIso;
+        base.source = 'manual';
+        base.lastConfirmedAt = nowIso;
+      } else if (action === 'stages') {
+        base.stages = { ...(base.stages || {}), ...(payload.stages || {}) };
+      }
+      await requestFn('/cloud/state/detox-endurance', { method: 'PUT', body: JSON.stringify(base) }).catch(() => null);
+      return loadDetoxWithFallback(requestFn, { ...current, ...base, active: Boolean(base.startedAt) });
+    }
+  }
+
+  global.SelahCommunity3D = { create, OUTFIT_COLORS, ACCESSORIES, loadDetoxWithFallback, mutateDetoxWithFallback };
 })(window);

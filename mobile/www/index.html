@@ -1091,13 +1091,13 @@ let selahDetoxEndurance=JSON.parse(localStorage.getItem("selah.detoxEndurance.v1
 async function loadDetoxEndurance(){
  if(!token){selahMemberEnduranceMap={};window.syncSelahCommunity3D?.();return}
  try{
-  const data=await request("/detox-endurance");
+  const data=window.SelahCommunity3D?.loadDetoxWithFallback?await window.SelahCommunity3D.loadDetoxWithFallback(request,selahDetoxEndurance):await request("/detox-endurance");
   selahDetoxEndurance=data;
   localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(data));
   const names=[...new Set(selahCommunities.flatMap(g=>(g.members||[]).map(m=>m.username)).filter(Boolean))].slice(0,50);
   if(names.length){
-   const batch=await request("/detox-endurance/batch?usernames="+encodeURIComponent(names.join(",")));
-   selahMemberEnduranceMap=batch.entries||{};
+   const batch=await request("/detox-endurance/batch?usernames="+encodeURIComponent(names.join(","))).catch(()=>null);
+   selahMemberEnduranceMap=batch?.entries||{};
   }
   window.syncSelahCommunity3D?.();
  }catch{}
@@ -1110,9 +1110,9 @@ async function startDetoxEndurance(){
   window.syncSelahCommunity3D?.();toast("이 기기에서 Detox 버티기 기록을 시작했어요.");return;
  }
  try{
-  selahDetoxEndurance=await request("/detox-endurance/start",{method:"POST",body:JSON.stringify({})});
+  selahDetoxEndurance=window.SelahCommunity3D?.mutateDetoxWithFallback?await window.SelahCommunity3D.mutateDetoxWithFallback(request,"start",{},selahDetoxEndurance):await request("/detox-endurance/start",{method:"POST",body:JSON.stringify({})});
   localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
-  await loadDetoxEndurance();
+  window.syncSelahCommunity3D?.();
   toast("Detox 버티기 상태를 동기화했어요.");
  }catch(err){toast(err.message||"Detox 상태를 불러오지 못했어요.")}
 }
@@ -1126,9 +1126,9 @@ async function resetDetoxEndurance(){
   window.syncSelahCommunity3D?.();toast("버티기 기록을 새로 시작했어요.");return;
  }
  try{
-  selahDetoxEndurance=await request("/detox-endurance/reset",{method:"POST",body:JSON.stringify({})});
+  selahDetoxEndurance=window.SelahCommunity3D?.mutateDetoxWithFallback?await window.SelahCommunity3D.mutateDetoxWithFallback(request,"reset",{},selahDetoxEndurance):await request("/detox-endurance/reset",{method:"POST",body:JSON.stringify({})});
   localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
-  await loadDetoxEndurance();
+  window.syncSelahCommunity3D?.();
   toast("버티기 기록을 초기화하고 다시 시작했어요.");
  }catch(err){toast(err.message||"Detox 초기화에 실패했어요.")}
 }
@@ -1139,7 +1139,7 @@ async function toggleDetoxBlockStage(stageId,enabled){
  window.syncSelahCommunity3D?.();
  if(!token)return;
  try{
-  selahDetoxEndurance=await request("/detox-endurance/stages",{method:"PUT",body:JSON.stringify({stages:nextStages})});
+  selahDetoxEndurance=window.SelahCommunity3D?.mutateDetoxWithFallback?await window.SelahCommunity3D.mutateDetoxWithFallback(request,"stages",{stages:nextStages},selahDetoxEndurance):await request("/detox-endurance/stages",{method:"PUT",body:JSON.stringify({stages:nextStages})});
   localStorage.setItem("selah.detoxEndurance.v1",JSON.stringify(selahDetoxEndurance));
   window.syncSelahCommunity3D?.();
  }catch(err){toast(err.message||"차단 단계를 저장하지 못했어요.")}
