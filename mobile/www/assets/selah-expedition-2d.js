@@ -20,25 +20,25 @@
       id: 'precision_ranger',
       name: '🎯 빛의 정밀 사수족',
       desc: '원거리 정밀 타격 · 은폐/회피 적 카운터',
-      unlockText: '차단 1단계 또는 출석 1일',
+      unlockText: '차단 1단계 또는 유튜브·인스타 한도 미사용 또는 출석 1일',
       color: '#3b82c4',
       atkMult: 1.15,
       hpMult: 0.9,
       range: 180,
       speed: 52,
-      isUnlocked: (ctx) => ctx.stageCount >= 1 || ctx.attendanceCount >= 1
+      isUnlocked: (ctx) => ctx.stageCount >= 1 || ctx.attendanceCount >= 1 || ctx.youtubeUnused || ctx.instagramUnused
     },
     {
       id: 'serenity_monk',
       name: '🌿 고요의 수도승족',
       desc: '여백 정화 오라 · 기지 회복 & 정신 저항',
-      unlockText: '묵상 1편 또는 차단 2단계',
+      unlockText: '묵상 1편 또는 차단 2단계 또는 유튜브+인스타 모두 미사용',
       color: '#d48c3b',
       atkMult: 0.95,
       hpMult: 1.15,
       range: 95,
       speed: 62,
-      isUnlocked: (ctx) => ctx.reflectionCount >= 1 || ctx.stageCount >= 2
+      isUnlocked: (ctx) => ctx.reflectionCount >= 1 || ctx.stageCount >= 2 || (ctx.youtubeUnused && ctx.instagramUnused)
     },
     {
       id: 'temperance_mage',
@@ -130,6 +130,12 @@
     const reflectionCount = Math.max(0, Number(ctx.reflectionCount) || 0);
     const growthLevel = Math.max(0, Number(ctx.growthLevel) || (stageCount * 2 + (detoxDays > 0 ? 1 : 0)));
     const linkedApps = Array.isArray(ctx.linkedApps) ? ctx.linkedApps : [];
+    const limits = ctx.limits && typeof ctx.limits === 'object' ? ctx.limits : {};
+    const youtubeUnused = Boolean(limits.youtube?.installed && limits.youtube?.unusedToday);
+    const instagramUnused = Boolean(limits.instagram?.installed && limits.instagram?.unusedToday);
+    const limitSynergy = youtubeUnused && instagramUnused ? 15 : 0;
+    const limitAtk = (youtubeUnused ? 20 : 0) + (instagramUnused ? 20 : 0) + limitSynergy;
+    const limitHp = (youtubeUnused ? 15 : 0) + (instagramUnused ? 15 : 0) + limitSynergy;
 
     return {
       stageCount,
@@ -138,10 +144,12 @@
       reflectionCount,
       growthLevel,
       linkedApps,
-      atkBonusPct: stageCount * 12 + attendanceCount * 3,
-      hpBonusPct: detoxDays * 8 + reflectionCount * 5,
-      detectorActive: stageCount >= 1 || detoxDays >= 1,
-      regenPerSec: 1 + Math.floor((detoxDays + reflectionCount) / 2)
+      youtubeUnused,
+      instagramUnused,
+      atkBonusPct: stageCount * 12 + attendanceCount * 3 + limitAtk,
+      hpBonusPct: detoxDays * 8 + reflectionCount * 5 + limitHp,
+      detectorActive: stageCount >= 1 || detoxDays >= 1 || youtubeUnused || instagramUnused,
+      regenPerSec: 1 + Math.floor((detoxDays + reflectionCount) / 2) + (youtubeUnused && instagramUnused ? 1 : 0)
     };
   }
 
@@ -211,7 +219,11 @@
       buffs = computeHealthBuffs(healthCtx);
       const tribe = currentTribe();
       gemsEl.textContent = String(progress.gems);
-      buffsEl.textContent = `전사 Lv.${progress.level} · 최고 웨이브 ${progress.bestWave} · 건강 버프: 공격 +${buffs.atkBonusPct}% / 체력 +${buffs.hpBonusPct}%`;
+      const limitTags = [
+        buffs.youtubeUnused ? '📺 유튜브 Limit 미사용(+20%)' : '',
+        buffs.instagramUnused ? '📸 인스타 Limit 미사용(+20%)' : ''
+      ].filter(Boolean).join(' · ');
+      buffsEl.textContent = `전사 Lv.${progress.level} · 최고 웨이브 ${progress.bestWave} · 건강 버프: 공격 +${buffs.atkBonusPct}% / 체력 +${buffs.hpBonusPct}%${limitTags ? ` · ${limitTags}` : ''}`;
       statusEl.textContent = battleMsg;
       runBtn.textContent = running ? '⏸ 일시정지' : '▶ 원정 시작';
 

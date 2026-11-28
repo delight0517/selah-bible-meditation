@@ -74,6 +74,14 @@ assert.equal(sandbox.SelahExpedition2D.TRIBES.length, 7, 'Must provide 5 core tr
 const lowBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 0, detoxDays: 0, attendanceCount: 0, reflectionCount: 0 });
 const highBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 5, detoxDays: 3, attendanceCount: 5, reflectionCount: 3 });
 const linkedBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 5, detoxDays: 3, attendanceCount: 5, reflectionCount: 3, linkedApps: ['health_trainer', 'sleep_routine'] });
+const limitBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({
+  stageCount: 0, detoxDays: 0, attendanceCount: 0, reflectionCount: 0,
+  limits: {
+    youtube: { installed: true, usedSecondsToday: 0, unusedToday: true },
+    instagram: { installed: true, usedSecondsToday: 0, unusedToday: true },
+  },
+});
+assert.ok(limitBuffs.youtubeUnused && limitBuffs.instagramUnused && limitBuffs.atkBonusPct === 55, 'Unused YouTube & Instagram limits must grant +55% synergy attack buff');
 assert.ok(highBuffs.atkBonusPct > lowBuffs.atkBonusPct, 'Healthy app usage must boost attack bonus');
 assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(lowBuffs)).length, 1);
 assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(highBuffs)).length, 5);
