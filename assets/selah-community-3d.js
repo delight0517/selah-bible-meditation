@@ -195,6 +195,45 @@
     let expeditionInstance = null;
     let expeditionOpen = false;
 
+    function openExpeditionGame(forceOpen) {
+      expeditionOpen = typeof forceOpen === 'boolean' ? forceOpen : !expeditionOpen;
+      expeditionCard.hidden = !expeditionOpen;
+      if (expeditionOpen && !expeditionInstance && global.SelahExpedition2D) {
+        const dStats = computeDetoxStats(state.detoxEndurance);
+        expeditionInstance = global.SelahExpedition2D.mount(expeditionCard, {
+          stageCount: dStats.stageCount,
+          detoxDays: dStats.days,
+          attendanceCount: state.attendanceCount || 0,
+          reflectionCount: state.reflectionCount || 0,
+          growthLevel: dStats.growthLevel,
+          linkedApps: state.linkedApps || []
+        });
+      } else if (expeditionOpen) {
+        syncExpeditionContext();
+      }
+    }
+
+    let village3D = null;
+    if (global.SelahMedievalVillage3D?.isSupported?.()) {
+      try {
+        village3D = global.SelahMedievalVillage3D.create(stage, {
+          onOpenBoard: () => {
+            activePopover = 'board';
+            renderPopovers();
+          },
+          onOpenCommunity: () => setMode('community'),
+          onOpenGame: () => openExpeditionGame(true)
+        });
+        village3D.domElement.className = 'selah-3d-canvas';
+        canvas.replaceWith(village3D.domElement);
+        village3D.buildStaticWorld(mode);
+        village3D.rebuildDynamicWorld(mode, { ...state, detoxStats: computeDetoxStats(state.detoxEndurance) });
+      } catch (_err) {
+        village3D = null;
+      }
+    }
+    const activeCanvas = village3D ? village3D.domElement : canvas;
+
     function syncExpeditionContext() {
       if (!expeditionInstance) return;
       const dStats = computeDetoxStats(state.detoxEndurance);
@@ -1144,6 +1183,11 @@
     }
 
     function renderScene(now) {
+      if (village3D) {
+        village3D.sync2DCharacters(player, actors, { ...state, now }, getAvatarImage);
+        village3D.renderFrame(camera);
+        return;
+      }
       const rect = stage.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(320, Math.round(rect.width));
@@ -1267,17 +1311,17 @@
     }
 
     // Event wiring
-    canvas.addEventListener('pointerdown', (e) => {
+    activeCanvas.addEventListener('pointerdown', (e) => {
       dragging = true;
       dragMoved = false;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
       dragStartYaw = camera.yaw;
       dragStartPitch = camera.pitch;
-      canvas.setPointerCapture?.(e.pointerId);
+      activeCanvas.setPointerCapture?.(e.pointerId);
     });
 
-    canvas.addEventListener('pointermove', (e) => {
+    activeCanvas.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
@@ -1288,11 +1332,20 @@
       }
     });
 
-    canvas.addEventListener('pointerup', (e) => {
+    activeCanvas.addEventListener('pointerup', (e) => {
       if (!dragging) return;
       dragging = false;
       if (dragMoved) return;
-      const rect = canvas.getBoundingClientRect();
+      if (village3D) {
+        const pickRes = village3D.pick(e.clientX, e.clientY);
+        if (pickRes?.kind === 'ground') {
+          player.tx = pickRes.x;
+          player.tz = pickRes.z;
+          groundRipple = { x: pickRes.x, z: pickRes.z, until: performance.now() + 550 };
+        }
+        return;
+      }
+      const rect = activeCanvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
 
@@ -1310,7 +1363,7 @@
       groundRipple = { x: pt.x, z: pt.z, until: performance.now() + 550 };
     });
 
-    canvas.addEventListener('wheel', (e) => {
+    activeCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       camera.zoom = Math.max(0.75, Math.min(1.55, camera.zoom - Math.sign(e.deltaY) * 0.06));
     }, { passive: false });
@@ -1424,21 +1477,7 @@
         activePopover = activePopover === 'chat' ? '' : 'chat';
         renderPopovers();
       } else if (action === 'toggle-game') {
-        expeditionOpen = !expeditionOpen;
-        expeditionCard.hidden = !expeditionOpen;
-        if (expeditionOpen && !expeditionInstance && global.SelahExpedition2D) {
-          const dStats = computeDetoxStats(state.detoxEndurance);
-          expeditionInstance = global.SelahExpedition2D.mount(expeditionCard, {
-            stageCount: dStats.stageCount,
-            detoxDays: dStats.days,
-            attendanceCount: state.attendanceCount || 0,
-            reflectionCount: state.reflectionCount || 0,
-            growthLevel: dStats.growthLevel,
-            linkedApps: state.linkedApps || []
-          });
-        } else if (expeditionOpen) {
-          syncExpeditionContext();
-        }
+        openExpeditionGame();
       } else if (action === 'close-popover') {
         activePopover = '';
         renderPopovers();
@@ -1549,6 +1588,10 @@
     function setMode(nextMode) {
       mode = nextMode === 'my-space' ? 'my-space' : 'community';
       syncActors();
+      if (village3D) {
+        village3D.buildStaticWorld(mode);
+        village3D.rebuildDynamicWorld(mode, { ...state, detoxStats: computeDetoxStats(state.detoxEndurance) });
+      }
       refreshHUD();
       renderPopovers();
       renderPanels();
@@ -1558,6 +1601,9 @@
     function setState(patch = {}) {
       state = { ...state, ...patch };
       syncActors();
+      if (village3D) {
+        village3D.rebuildDynamicWorld(mode, { ...state, detoxStats: computeDetoxStats(state.detoxEndurance) });
+      }
       refreshHUD();
       renderPopovers();
       renderPanels();
@@ -1577,6 +1623,7 @@
       destroyed = true;
       cancelAnimationFrame(rafId);
       expeditionInstance?.destroy?.();
+      village3D?.dispose?.();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     }

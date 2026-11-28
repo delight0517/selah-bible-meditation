@@ -1860,12 +1860,12 @@
     },
     {
       "id": "selah-community-3d-github-auth",
-      "revision": 8,
-      "title": "Selah 3D Community & My Space with Desktop Expedition 2D, Live Chat, Prayer Wall & GitHub Login",
+      "revision": 9,
+      "title": "Selah 3D Low-Poly Medieval Village (Three.js) + 2D UI & 2D Characters + Desktop Expedition 2D + BlueCloud Sync",
       "acceptance": [
         "누구나 GitHub OAuth를 통해 BlueCloud에 로그인 및 자동 가입할 수 있다.",
         "셀라 앱 안에 말씀 묵상, 내 공간, 3D 커뮤니티 전환 뷰가 제공된다.",
-        "3D 커뮤니티 및 내 공간은 WePlay 스타일의 가벼운 3D 캔버스 공간으로 아바타 이동, 꾸미기, 말풍선, 이모티콘을 지원한다.",
+        "3D 커뮤니티 및 내 공간은 Three.js 기반 로우 폴리 중세 마을(3D 공간)과 2D UI·2D 빌보드 캐릭터로 동작하며, WebGL 미지원 시 2D 캔버스 3D로 자동 폴백한다.",
         "커뮤니티 초대 링크 생성 및 BlueCloud 친구 초대가 앱과 웹(community.html) 모두에서 동작한다.",
         "내 공간과 3D 커뮤니티에서 Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 표시된다.",
         "유튜브 차단, 다른 브라우저 사용 안 함 등 차단 단계를 설정할수록 내 3D 공간의 밭과 나무가 자란다.",
@@ -1878,6 +1878,8 @@
         "index.html",
         "community.html",
         "styles/selah-community-3d.css",
+        "assets/vendor/three.min.js",
+        "assets/selah-medieval-village-3d.js",
         "assets/selah-community-3d.js",
         "assets/selah-expedition-2d.js",
         "SHARED_APP_BUILD.json",
@@ -1890,32 +1892,32 @@
         "web": {
           "owner": "Selah web community & auth",
           "state": "implemented",
-          "appliedRevision": 8,
-          "source": "main local commit candidate (index.html, community.html, assets/selah-community-3d.js, assets/selah-expedition-2d.js, styles/selah-community-3d.css)",
+          "appliedRevision": 9,
+          "source": "main local commit candidate (index.html, community.html, assets/vendor/three.min.js, assets/selah-medieval-village-3d.js, assets/selah-community-3d.js, assets/selah-expedition-2d.js, styles/selah-community-3d.css)",
           "build": "Source verified locally via scripts/test-community-3d.cjs; hosted Pages deployment pending push.",
-          "evidence": "In-app 3D Community/My Space tabs, standalone community.html, Desktop Expedition 2D mini-game with future app-release tribe unlocks via linkedApps, live plaza chat, 3D Prayer/Memo Wall board, Detox endurance & garden growth, profile customization, and GitHub BlueCloud login verified."
+          "evidence": "Three.js low-poly medieval village 3D space with 2D HUD & 2D billboard character sprites, Desktop Expedition 2D mini-game, live plaza chat, 3D Prayer/Memo Wall board, Detox endurance & garden growth, profile customization, and GitHub BlueCloud login verified."
         },
         "windows": {
           "owner": "Platform contract",
           "state": "implemented",
-          "appliedRevision": 8,
+          "appliedRevision": 9,
           "source": "Shared hosted web source used by Windows shell",
           "build": "Source only; hosted deployment pending push.",
-          "evidence": "Windows shell loads the canonical hosted source including Desktop Expedition 2D mini-game with future app-release tribe unlocks, live plaza chat, 3D Prayer/Memo Wall, profile customization, Detox endurance & growing 3D garden, and GitHub BlueCloud login."
+          "evidence": "Windows shell loads the canonical hosted source including Three.js low-poly medieval village 3D space + 2D UI & 2D character sprites, Desktop Expedition 2D mini-game, live plaza chat, 3D Prayer/Memo Wall, profile customization, Detox endurance & growing 3D garden, and GitHub BlueCloud login."
         },
         "macos": {
           "owner": "Platform contract",
           "state": "not_applicable",
-          "appliedRevision": 8,
+          "appliedRevision": 9,
           "reason": "This slice targets the shared web/Capacitor Selah experience and standalone community.html; the native macOS Focus Fence integration lives in 4vpnBlocker/VeliMac.",
           "evidence": "No macos/ native Swift files were modified in this slice."
         },
         "ios": {
           "owner": "Selah iOS bundle",
           "state": "implemented",
-          "appliedRevision": 8,
+          "appliedRevision": 9,
           "source": "Generated Capacitor mobile/www bundle from shared source",
-          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.47 (138); Xcode archive/device install pending.",
+          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.48 (139); Xcode archive/device install pending.",
           "evidence": "npm/node copy-web sync and check-platform-source verified identical shared bundle in mobile/www."
         }
       }

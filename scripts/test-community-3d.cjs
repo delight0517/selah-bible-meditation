@@ -55,7 +55,17 @@ assert.match(engineSrc, /data-3d-plaza-chat-form/, 'selah-community-3d.js must i
 assert.match(indexHtml, /\/plaza-chat/, 'index.html must integrate /plaza-chat');
 assert.match(communityHtml, /\/plaza-chat/, 'community.html must integrate /plaza-chat');
 
-// 5. Validate Desktop Expedition 2D mini-game & tribe unlocks
+// 5. Validate Three.js Low-Poly Medieval Village 3D engine
+const villageSrc = read('assets/selah-medieval-village-3d.js');
+vm.runInNewContext(villageSrc, sandbox, { filename: 'assets/selah-medieval-village-3d.js' });
+assert.equal(typeof sandbox.SelahMedievalVillage3D?.isSupported, 'function', 'SelahMedievalVillage3D.isSupported must be exported');
+assert.equal(typeof sandbox.SelahMedievalVillage3D?.create, 'function', 'SelahMedievalVillage3D.create must be exported');
+assert.match(indexHtml, /assets\/vendor\/three\.min\.js/, 'index.html must load vendored three.min.js');
+assert.match(indexHtml, /assets\/selah-medieval-village-3d\.js/, 'index.html must load selah-medieval-village-3d.js');
+assert.match(communityHtml, /assets\/vendor\/three\.min\.js/, 'community.html must load vendored three.min.js');
+assert.match(communityHtml, /assets\/selah-medieval-village-3d\.js/, 'community.html must load selah-medieval-village-3d.js');
+
+// 6. Validate Desktop Expedition 2D mini-game & tribe unlocks
 const expSrc = read('assets/selah-expedition-2d.js');
 vm.runInNewContext(expSrc, sandbox, { filename: 'assets/selah-expedition-2d.js' });
 assert.equal(typeof sandbox.SelahExpedition2D?.mount, 'function', 'SelahExpedition2D.mount must be exported');
