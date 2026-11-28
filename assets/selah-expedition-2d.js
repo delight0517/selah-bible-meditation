@@ -63,6 +63,34 @@
       range: 120,
       speed: 70,
       isUnlocked: (ctx) => ctx.growthLevel >= 6 || ctx.stageCount >= 5
+    },
+    {
+      id: 'vital_runner',
+      name: '🏃 생명의 질주족',
+      desc: '운동·활동 앱 연동 시 해금 · 빠른 기동과 생명력',
+      unlockText: '운동 앱 출시·연동 후 선택 가능',
+      requiredApp: 'health_trainer',
+      comingSoon: true,
+      color: '#2d9d78',
+      atkMult: 1.25,
+      hpMult: 1.35,
+      range: 65,
+      speed: 88,
+      isUnlocked: (ctx) => Array.isArray(ctx.linkedApps) && ctx.linkedApps.includes('health_trainer')
+    },
+    {
+      id: 'night_sentinel',
+      name: '🌙 밤의 파수꾼족',
+      desc: '수면·기상 앱 연동 시 해금 · 기지 수리 및 정신 저항',
+      unlockText: '수면 루틴 앱 출시·연동 후 선택 가능',
+      requiredApp: 'sleep_routine',
+      comingSoon: true,
+      color: '#5a5f9e',
+      atkMult: 1.15,
+      hpMult: 1.45,
+      range: 130,
+      speed: 56,
+      isUnlocked: (ctx) => Array.isArray(ctx.linkedApps) && ctx.linkedApps.includes('sleep_routine')
     }
   ];
 
@@ -101,6 +129,7 @@
     const attendanceCount = Math.max(0, Number(ctx.attendanceCount) || 0);
     const reflectionCount = Math.max(0, Number(ctx.reflectionCount) || 0);
     const growthLevel = Math.max(0, Number(ctx.growthLevel) || (stageCount * 2 + (detoxDays > 0 ? 1 : 0)));
+    const linkedApps = Array.isArray(ctx.linkedApps) ? ctx.linkedApps : [];
 
     return {
       stageCount,
@@ -108,6 +137,7 @@
       attendanceCount,
       reflectionCount,
       growthLevel,
+      linkedApps,
       atkBonusPct: stageCount * 12 + attendanceCount * 3,
       hpBonusPct: detoxDays * 8 + reflectionCount * 5,
       detectorActive: stageCount >= 1 || detoxDays >= 1,
@@ -188,11 +218,12 @@
       tribesEl.innerHTML = TRIBES.map((t) => {
         const unlocked = t.isUnlocked(buffs);
         const active = tribe.id === t.id;
+        const lockLabel = unlocked ? '' : (t.comingSoon ? ` ⏳ (${t.unlockText})` : ` 🔒 (${t.unlockText})`);
         return `
           <button type="button" class="selah-member-pill ${active ? 'active' : ''}"
             data-exp-tribe="${t.id}" ${unlocked ? '' : 'disabled'}
-            title="${unlocked ? t.desc : '해금 조건: ' + t.unlockText}">
-            ${t.name}${unlocked ? '' : ` 🔒 (${t.unlockText})`}
+            title="${unlocked ? t.desc : t.unlockText}">
+            ${t.name}${lockLabel}
           </button>
         `;
       }).join('');

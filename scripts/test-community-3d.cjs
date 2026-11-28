@@ -59,12 +59,14 @@ assert.match(communityHtml, /\/plaza-chat/, 'community.html must integrate /plaz
 const expSrc = read('assets/selah-expedition-2d.js');
 vm.runInNewContext(expSrc, sandbox, { filename: 'assets/selah-expedition-2d.js' });
 assert.equal(typeof sandbox.SelahExpedition2D?.mount, 'function', 'SelahExpedition2D.mount must be exported');
-assert.equal(sandbox.SelahExpedition2D.TRIBES.length, 5, 'Must provide 5 unlockable tribes');
+assert.equal(sandbox.SelahExpedition2D.TRIBES.length, 7, 'Must provide 5 core tribes + 2 future app-link tribes');
 const lowBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 0, detoxDays: 0, attendanceCount: 0, reflectionCount: 0 });
 const highBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 5, detoxDays: 3, attendanceCount: 5, reflectionCount: 3 });
+const linkedBuffs = sandbox.SelahExpedition2D.computeHealthBuffs({ stageCount: 5, detoxDays: 3, attendanceCount: 5, reflectionCount: 3, linkedApps: ['health_trainer', 'sleep_routine'] });
 assert.ok(highBuffs.atkBonusPct > lowBuffs.atkBonusPct, 'Healthy app usage must boost attack bonus');
 assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(lowBuffs)).length, 1);
 assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(highBuffs)).length, 5);
+assert.equal(sandbox.SelahExpedition2D.TRIBES.filter((t) => t.isUnlocked(linkedBuffs)).length, 7);
 assert.match(indexHtml, /selah-expedition-2d\.js/, 'index.html must load selah-expedition-2d.js');
 assert.match(communityHtml, /selah-expedition-2d\.js/, 'community.html must load selah-expedition-2d.js');
 

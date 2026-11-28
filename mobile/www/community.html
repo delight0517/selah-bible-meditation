@@ -223,6 +223,7 @@
       let wallNotes = JSON.parse(localStorage.getItem('selah.prayerWall.v1') || '[]');
       let chatMessages = JSON.parse(localStorage.getItem('selah.plazaChat.v1') || '[]');
       let onlineMembers = [];
+      let linkedApps = [];
       let signup = false;
       let signupStartedAt = 0;
 
@@ -288,6 +289,7 @@
           wallNotes,
           chatMessages,
           onlineMembers,
+          linkedApps,
           detoxEndurance,
           memberEnduranceMap
         });
@@ -313,6 +315,7 @@
           username = me.username;
           nickname = me.nickname || localStorage.getItem('selah.profile.nickname') || '';
           avatar = me.avatar || localStorage.getItem('selah.profile.avatar') || '';
+          linkedApps = Array.isArray(me.linkedApps) ? me.linkedApps : [];
           const [commRes, friendRes, detoxRes] = await Promise.all([
             request('/selah-communities'),
             request('/friends').catch(() => ({ following: [] })),

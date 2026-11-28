@@ -99,6 +99,7 @@
       wallNotes: [],
       chatMessages: [],
       onlineMembers: [],
+      linkedApps: [],
       detoxEndurance: { active: false, startedAt: null, days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'none', resetCount: 0, bestDurationMs: 0 },
       memberEnduranceMap: {}
     };
@@ -202,7 +203,8 @@
         detoxDays: dStats.days,
         attendanceCount: state.attendanceCount || 0,
         reflectionCount: state.reflectionCount || 0,
-        growthLevel: dStats.growthLevel
+        growthLevel: dStats.growthLevel,
+        linkedApps: state.linkedApps || []
       });
     }
     const chatForm = container.querySelector('[data-3d-chat-form]');
@@ -1431,7 +1433,8 @@
             detoxDays: dStats.days,
             attendanceCount: state.attendanceCount || 0,
             reflectionCount: state.reflectionCount || 0,
-            growthLevel: dStats.growthLevel
+            growthLevel: dStats.growthLevel,
+            linkedApps: state.linkedApps || []
           });
         } else if (expeditionOpen) {
           syncExpeditionContext();
