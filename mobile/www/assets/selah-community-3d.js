@@ -1199,7 +1199,33 @@
 
     function renderScene(now) {
       if (village3D) {
-        village3D.sync2DCharacters(player, actors, { ...state, now }, getAvatarImage);
+        const selfEndurance = computeDetoxStats(state.detoxEndurance);
+        const selfBase = displayNameFor(state.username, state.nickname);
+        const villageState = {
+          ...state,
+          now,
+          selfLabel: selfEndurance.active ? `${selfBase} · 🛡️${selfEndurance.days}일` : selfBase,
+          selfColor: avatarPrefs.color,
+          selfAccessory: avatarPrefs.accessory,
+          selfAvatar: state.avatar,
+          selfBubble: player.bubble && now < player.bubbleUntil ? player.bubble : ''
+        };
+        const villageActors = actors.map((a) => {
+          const ae = state.memberEnduranceMap?.[a.username];
+          const base = displayNameFor(a.username);
+          return {
+            ...a,
+            displayLabel: ae?.active ? `${base} · 🛡️${ae.days}일` : base,
+            avatarSrc: ae?.avatar || null,
+            liveBubble: a.bubble && now < a.bubbleUntil ? a.bubble : '',
+            onClick: () => {
+              selectedMemberName = a.username;
+              showBubble(`@${a.username}님에게 인사했어요!`, 2400);
+              renderPanels();
+            }
+          };
+        });
+        village3D.sync2DCharacters(player, villageActors, villageState, getAvatarImage);
         village3D.renderFrame(camera);
         return;
       }

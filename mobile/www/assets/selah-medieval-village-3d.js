@@ -190,7 +190,8 @@
     });
 
     const groundMeshes = [];
-    const clickableMeshes = [];
+    const staticClickableMeshes = [];
+    const dynamicClickableMeshes = [];
 
     function addLowPolyBox(parent, x, y, z, sx, sy, sz, color, shadow = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(color));
@@ -231,7 +232,7 @@
         g.traverse((child) => {
           if (child.isMesh) {
             child.userData.onClick = action;
-            clickableMeshes.push(child);
+            staticClickableMeshes.push(child);
           }
         });
       }
@@ -272,7 +273,7 @@
       cap.castShadow = true;
       g.add(cap);
       if (action) {
-        g.traverse((c) => { if (c.isMesh) { c.userData.onClick = action; clickableMeshes.push(c); } });
+        g.traverse((c) => { if (c.isMesh) { c.userData.onClick = action; staticClickableMeshes.push(c); } });
       }
       parent.add(g);
     }
@@ -311,7 +312,7 @@
 
     function buildStaticWorld(mode) {
       worldGroup.clear();
-      clickableMeshes.length = 0;
+      staticClickableMeshes.length = 0;
       groundMeshes.length = 0;
 
       // Floating low-poly earth & grass base
@@ -346,6 +347,7 @@
 
     function rebuildDynamicWorld(mode, state) {
       dynamicGroup.clear();
+      dynamicClickableMeshes.length = 0;
       const detox = state.detoxStats || { stageCount: 0, days: 0, active: false, growthLevel: 0 };
       const attendance = Number(state.attendanceCount) || 0;
 
@@ -400,13 +402,14 @@
       for (let i = 0; i < Math.max(2, notes.length); i++) {
         const col = i % 3;
         const row = Math.floor(i / 3);
-        const colHex = notes[i]?.color ? parseInt(notes[i].color.replace('#', ''), 16) : fallbackColors[i % fallbackColors.length];
+        const parsed = notes[i]?.color ? parseInt(String(notes[i].color).replace('#', ''), 16) : NaN;
+        const colHex = Number.isFinite(parsed) ? parsed : fallbackColors[i % fallbackColors.length];
         addLowPolyBox(boardGroup, -0.58 + col * 0.58, 1.35 - row * 0.42, 0.11, 0.4, 0.32, 0.04, colHex, false);
       }
       boardGroup.traverse((c) => {
         if (c.isMesh) {
           c.userData.onClick = () => options.onOpenBoard?.();
-          clickableMeshes.push(c);
+          dynamicClickableMeshes.push(c);
         }
       });
       dynamicGroup.add(boardGroup);
@@ -419,7 +422,7 @@
       const upsert = (key, data) => {
         keep.add(key);
         let entry = spritePool.get(key);
-        const sig = `${data.name}|${data.color}|${data.accessory}|${data.avatarSrc || ''}|${data.bubble || ''}`;
+        const sig = `${data.name}|${data.color}|${data.accessory}|${data.avatarSrc || ''}|${data.avatarImg ? 1 : 0}|${data.bubble || ''}`;
         if (!entry) {
           const tex = make2DCharacterTexture(data);
           const spMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
@@ -436,9 +439,6 @@
         }
         entry.sprite.position.set(data.x, 0.88 + data.bob, data.z);
         entry.sprite.userData.onClick = data.onClick || null;
-        if (data.onClick && !clickableMeshes.includes(entry.sprite)) {
-          clickableMeshes.push(entry.sprite);
-        }
       };
 
       upsert('__self__', {
@@ -488,7 +488,8 @@
         -((clientY - rect.top) / rect.height) * 2 + 1
       );
       raycaster.setFromCamera(ndc, camera);
-      const hitObjects = raycaster.intersectObjects(clickableMeshes, false);
+      const actorSprites = Array.from(spritePool.values(), (e) => e.sprite);
+      const hitObjects = raycaster.intersectObjects([...staticClickableMeshes, ...dynamicClickableMeshes, ...actorSprites], false);
       if (hitObjects.length && typeof hitObjects[0].object.userData.onClick === 'function') {
         hitObjects[0].object.userData.onClick();
         return { kind: 'object' };
