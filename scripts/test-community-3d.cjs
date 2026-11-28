@@ -49,6 +49,7 @@ assert.match(engineSrc, /data-3d-profile-form/, 'selah-community-3d.js must incl
 assert.match(indexHtml, /\/account\/nickname/, 'index.html must sync nickname with BlueCloud');
 assert.match(communityHtml, /\/account\/avatar/, 'community.html must sync avatar with BlueCloud');
 assert.match(engineSrc, /data-3d-wall-form/, 'selah-community-3d.js must include 3D Prayer & Memo Wall board');
+assert.match(engineSrc, /data-3d-wall-reply-form/, 'selah-community-3d.js must include life-sharing reply form');
 assert.match(indexHtml, /\/prayer-wall/, 'index.html must integrate /prayer-wall');
 assert.match(communityHtml, /\/prayer-wall/, 'community.html must integrate /prayer-wall');
 assert.match(engineSrc, /data-3d-plaza-chat-form/, 'selah-community-3d.js must include live plaza chat form');

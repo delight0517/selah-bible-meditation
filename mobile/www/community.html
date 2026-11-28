@@ -474,6 +474,21 @@
             syncWidget();
           } catch (e) { toast(e.message); }
         },
+        async onReplyWallNote(noteId, text, communityCode) {
+          if (!text) return;
+          if (!token) {
+            const localReply = { id: 'local-r-' + crypto.randomUUID(), username: 'guest', nickname: nickname || '나', text, createdAt: new Date().toISOString() };
+            wallNotes = wallNotes.map((n) => n.id === noteId ? { ...n, replies: [...(n.replies || []), localReply].slice(-20) } : n);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall/' + encodeURIComponent(noteId) + '/reply', { method: 'POST', body: JSON.stringify({ text, communityCode }) });
+            wallNotes = wallNotes.map((n) => n.id === noteId ? res.note : n);
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
         async onDeleteWallNote(noteId, communityCode) {
           if (!token) {
             wallNotes = wallNotes.filter((n) => n.id !== noteId);
@@ -662,14 +677,21 @@
         }
       });
 
+      let plazaPollCount = 0;
       setInterval(async () => {
-        if (!token || document.hidden || app3d.getMode() !== 'community') return;
+        if (!token || document.hidden) return;
+        plazaPollCount++;
         try {
           const pos = app3d.getPosition();
-          await request('/plaza-chat/presence', { method: 'POST', body: JSON.stringify({ communityCode: activeCommunityCode || '', x: pos.x, z: pos.z }) });
-          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(activeCommunityCode || ''));
+          const code = activeCommunityCode || '';
+          await request('/plaza-chat/presence', { method: 'POST', body: JSON.stringify({ communityCode: code, x: pos.x, z: pos.z }) });
+          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(code));
           if (chatRes?.messages) chatMessages = chatRes.messages;
           if (chatRes?.onlineMembers) onlineMembers = chatRes.onlineMembers;
+          if (plazaPollCount % 2 === 0) {
+            const wallRes = await request('/prayer-wall?communityCode=' + encodeURIComponent(code)).catch(() => null);
+            if (wallRes?.notes) wallNotes = wallRes.notes;
+          }
           syncWidget();
         } catch {}
       }, 5000);

@@ -450,6 +450,11 @@
             <input data-3d-plaza-chat-input type="text" maxlength="300" required placeholder="함께 나눌 이야기를 적어보세요…" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line,#e4dfd2);border-radius:10px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
             <button type="submit" class="btn">전송</button>
           </form>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="btn ghost" style="padding:3px 8px;font-size:11.5px" data-3d-quick-chat="🌿 오늘 감사한 일 나누어요: ">🌿 감사 나눔</button>
+            <button type="button" class="btn ghost" style="padding:3px 8px;font-size:11.5px" data-3d-quick-chat="🙏 기도 부탁해요: ">🙏 기도 요청</button>
+            <button type="button" class="btn ghost" style="padding:3px 8px;font-size:11.5px" data-3d-quick-chat="💪 오늘도 절제하며 잘 버티고 있어요!">💪 응원 인사</button>
+          </div>
         `;
       }
 
@@ -463,12 +468,13 @@
         ];
         boardPopover.innerHTML = `
           <div class="selah-popover-head">
-            <strong>📌 3D 기도제목 · 메모 게시판 (${notes.length})</strong>
+            <strong>📌 3D 삶 나눔 · 기도 게시판 (${notes.length})</strong>
             <button type="button" class="btn ghost" data-3d-action="close-popover">닫기</button>
           </div>
           <form data-3d-wall-form style="display:grid;gap:8px">
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <select data-3d-wall-category style="padding:6px 8px;border:1px solid var(--line,#e4dfd2);border-radius:8px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f)">
+                <option value="삶나눔">🌿 삶 나눔</option>
                 <option value="기도제목">🙏 기도제목</option>
                 <option value="묵상메모">📝 묵상메모</option>
                 <option value="감사">💛 감사</option>
@@ -477,7 +483,7 @@
                 ${noteColors.map((c) => `<option value="${c.hex}">${c.label} 메모지</option>`).join('')}
               </select>
             </div>
-            <textarea data-3d-wall-text maxlength="300" rows="2" required placeholder="기도제목이나 마음에 남은 한 줄을 벽에 붙여보세요…" style="width:100%;padding:8px 10px;border:1px solid var(--line,#e4dfd2);border-radius:10px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f);font:inherit;font-size:13px"></textarea>
+            <textarea data-3d-wall-text maxlength="300" rows="2" required placeholder="오늘의 삶 나눔이나 기도제목을 벽에 붙여보세요…" style="width:100%;padding:8px 10px;border:1px solid var(--line,#e4dfd2);border-radius:10px;background:var(--paper,#f5f2eb);color:var(--ink,#20251f);font:inherit;font-size:13px"></textarea>
             <button type="submit" class="btn">📌 게시판에 붙이기</button>
           </form>
           <div class="selah-sticky-grid">
@@ -497,8 +503,17 @@
                   </button>
                   ${n.isMine ? `<button type="button" class="btn ghost" style="padding:3px 8px;font-size:12px" data-3d-delete-note="${esc(n.id)}">떼기</button>` : ''}
                 </div>
+                ${(Array.isArray(n.replies) && n.replies.length) ? `
+                  <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(32,37,31,.15);display:grid;gap:3px;font-size:11.5px">
+                    ${n.replies.slice(-4).map((r) => `<div><strong>${esc(r.nickname || (r.username ? `@${r.username}` : '이웃'))}</strong>: ${esc(r.text)}</div>`).join('')}
+                  </div>
+                ` : ''}
+                <form data-3d-wall-reply-form data-3d-note-id="${esc(n.id)}" style="display:flex;gap:4px;margin-top:6px">
+                  <input data-3d-wall-reply-input type="text" maxlength="200" required placeholder="응원·기도 답글…" style="flex:1;min-width:0;padding:4px 7px;border:1px solid rgba(32,37,31,.18);border-radius:7px;background:rgba(255,255,255,.72);color:#20251f;font-size:11.5px">
+                  <button type="submit" class="btn ghost" style="padding:3px 7px;font-size:11.5px">답글</button>
+                </form>
               </article>
-            `).join('') || '<p class="selah-space-muted">아직 붙은 메모가 없어요. 첫 기도제목을 붙여보세요!</p>'}
+            `).join('') || '<p class="selah-space-muted">아직 붙은 메모가 없어요. 첫 삶 나눔·기도제목을 붙여보세요!</p>'}
           </div>
         `;
       }
@@ -1450,6 +1465,16 @@
         return;
       }
 
+      const quickChatBtn = e.target.closest('[data-3d-quick-chat]');
+      if (quickChatBtn) {
+        const input = container.querySelector('[data-3d-plaza-chat-input]');
+        if (input) {
+          input.value = quickChatBtn.dataset['3dQuickChat'] || '';
+          input.focus();
+        }
+        return;
+      }
+
       const deleteNoteBtn = e.target.closest('[data-3d-delete-note]');
       if (deleteNoteBtn) {
         callbacks.onDeleteWallNote?.(deleteNoteBtn.dataset['3dDeleteNote'], currentCommunity()?.code || '');
@@ -1557,6 +1582,15 @@
         if (text) {
           callbacks.onPostWallNote?.({ text, category, color, communityCode: currentCommunity()?.code || '' });
           e.target.querySelector('[data-3d-wall-text]').value = '';
+        }
+      } else if (e.target.matches('[data-3d-wall-reply-form]')) {
+        e.preventDefault();
+        const noteId = e.target.dataset['3dNoteId'];
+        const input = e.target.querySelector('[data-3d-wall-reply-input]');
+        const text = input?.value.trim();
+        if (noteId && text) {
+          callbacks.onReplyWallNote?.(noteId, text, currentCommunity()?.code || '');
+          input.value = '';
         }
       } else if (e.target.matches('[data-3d-profile-form]')) {
         e.preventDefault();
