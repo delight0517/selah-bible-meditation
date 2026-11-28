@@ -352,10 +352,13 @@
       const info = endurance || state.detoxEndurance || {};
       const stages = info.stages && typeof info.stages === 'object' ? info.stages : {};
       const stageCount = BLOCK_STAGES.filter((s) => Boolean(stages[s.id])).length;
+      const uninstalled = Boolean(info.uninstalled || info.status === 'uninstalled');
       const startedMs = info.startedAt ? Date.parse(info.startedAt) : NaN;
-      if (!info.active || !Number.isFinite(startedMs)) {
+      if (uninstalled || !info.active || !Number.isFinite(startedMs)) {
         return {
           active: false,
+          uninstalled,
+          uninstalledAt: info.uninstalledAt || null,
           days: 0,
           hours: 0,
           minutes: 0,
@@ -363,7 +366,7 @@
           bestDays: Math.floor((Number(info.bestDurationMs) || 0) / 86400000),
           stages,
           stageCount,
-          growthLevel: stageCount * 2
+          growthLevel: uninstalled ? 0 : stageCount * 2
         };
       }
       const elapsedMs = Math.max(0, Date.now() - startedMs);
@@ -373,11 +376,12 @@
       const minutes = totalMin % 60;
       const bestMs = Math.max(elapsedMs, Number(info.bestDurationMs) || 0);
       const growthLevel = stageCount * 2 + Math.min(10, Math.floor(days / 2) + 1);
-      return { active: true, days, hours, minutes, elapsedMs, bestDays: Math.floor(bestMs / 86400000), stages, stageCount, growthLevel };
+      return { active: true, uninstalled: false, uninstalledAt: null, days, hours, minutes, elapsedMs, bestDays: Math.floor(bestMs / 86400000), stages, stageCount, growthLevel };
     }
 
     function formatDetoxShort(endurance) {
       const s = computeDetoxStats(endurance);
+      if (s.uninstalled) return '⚠️ Detox 삭제됨 (Uninstall)';
       if (!s.active && s.stageCount === 0) return '🛡️ Detox 미시작';
       if (!s.active) return `🌱 차단 ${s.stageCount}단계`;
       return `🛡️ ${s.days}일 · 🌱 ${s.stageCount}단계`;
@@ -624,9 +628,11 @@
             <div class="selah-invite-box" style="margin-top:12px">
               <strong>🛡️ Detox 앱 미삭제 버티기 &amp; 🌱 내 3D 밭·나무 성장 (${dStats.stageCount}/${BLOCK_STAGES.length}단계)</strong>
               <span class="small">
-                ${dStats.active
-                  ? `삭제하지 않고 버틴 기간: <strong>${dStats.days}일 ${dStats.hours}시간 ${dStats.minutes}분</strong> (최고 ${dStats.bestDays}일 · ${esc(detoxSourceLabel)})`
-                  : 'Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 기록됩니다.'}
+                ${dStats.uninstalled
+                  ? `⚠️ <strong>Detox 앱이 삭제(Uninstall)되었습니다.</strong> 차단 및 버티기 기록이 중단되었어요. (최고 ${dStats.bestDays}일 · 다시 설치 후 로그인하면 복구됩니다)`
+                  : dStats.active
+                    ? `삭제하지 않고 버틴 기간: <strong>${dStats.days}일 ${dStats.hours}시간 ${dStats.minutes}분</strong> (최고 ${dStats.bestDays}일 · ${esc(detoxSourceLabel)})`
+                    : 'Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 기록됩니다.'}
               </span>
               <div class="selah-member-pill-list" style="margin:4px 0">
                 ${BLOCK_STAGES.map((st) => {
@@ -638,6 +644,7 @@
               <div class="selah-invite-actions">
                 <button type="button" class="btn secondary" data-3d-action="start-detox">${dStats.active ? '🛡️ 상태 동기화' : '🛡️ 버티기 시작'}</button>
                 ${dStats.active ? `<button type="button" class="btn ghost" data-3d-action="reset-detox">재설치·초기화 기록</button>` : ''}
+                ${dStats.active ? `<button type="button" class="btn ghost" data-3d-action="uninstall-detox">⚠️ 삭제(Uninstall)됨 기록</button>` : ''}
               </div>
             </div>
             <div class="selah-invite-actions" style="margin-top:12px">
@@ -1562,6 +1569,8 @@
         callbacks.onStartDetoxEndurance?.();
       } else if (action === 'reset-detox') {
         callbacks.onResetDetoxEndurance?.();
+      } else if (action === 'uninstall-detox') {
+        callbacks.onResetDetoxEndurance?.({ clear: true, uninstalled: true });
       }
     });
 
@@ -1762,14 +1771,29 @@
         startedMs = parseTs(current.startedAt);
         if (startedMs) source = current.source || 'manual';
       }
+      const policySources = ffDoc?.detoxLocalBlockingPolicyV1?.sources && typeof ffDoc.detoxLocalBlockingPolicyV1.sources === 'object'
+        ? Object.values(ffDoc.detoxLocalBlockingPolicyV1.sources)
+        : [];
+      const hasPolicyYt = policySources.some((s) =>
+        (Array.isArray(s?.blockedTitleKeywords) && s.blockedTitleKeywords.length > 0) ||
+        (Array.isArray(s?.blockedVideoIds) && s.blockedVideoIds.length > 0) ||
+        (Array.isArray(s?.blockedChannelIds) && s.blockedChannelIds.length > 0));
+      const hasPolicySchedule = policySources.some((s) => s?.blockSchedulesEnabled === true || s?.scheduleBlocking?.enabled === true);
       const stages = {
-        youtube_block: Boolean(detoxDoc?.stages?.youtube_block ?? (ytDoc || ffDoc?.focusFenseYoutubeBudgetV1 || current?.stages?.youtube_block)),
+        youtube_block: Boolean(detoxDoc?.stages?.youtube_block ?? (policySources.length ? hasPolicyYt : (ytDoc || ffDoc?.focusFenseYoutubeBudgetV1 || current?.stages?.youtube_block))),
         single_browser: Boolean(detoxDoc?.stages?.single_browser ?? current?.stages?.single_browser),
         adult_block: Boolean(detoxDoc?.stages?.adult_block ?? (vpnDoc && Object.keys(vpnDoc).length > 1 ? true : current?.stages?.adult_block)),
         uninstall_guard: Boolean(detoxDoc?.stages?.uninstall_guard ?? current?.stages?.uninstall_guard),
-        schedule_lock: Boolean(detoxDoc?.stages?.schedule_lock ?? (ffDoc?.scheduleLock || current?.stages?.schedule_lock))
+        schedule_lock: Boolean(detoxDoc?.stages?.schedule_lock ?? (policySources.length ? hasPolicySchedule : (ffDoc?.scheduleLock || current?.stages?.schedule_lock)))
       };
-      const active = Boolean(startedMs && startedMs <= Date.now());
+      const uninstalledAtMs = parseTs(detoxDoc?.uninstalledAt);
+      let uninstalled = Boolean(detoxDoc?.uninstalled);
+      if (uninstalled && startedMs && uninstalledAtMs && startedMs > uninstalledAtMs) uninstalled = false;
+      if (!uninstalled && source === 'detox_app') {
+        const lastSeen = parseTs(detoxDoc?.lastConfirmedAt) || startedMs;
+        if (lastSeen && Date.now() - lastSeen > 48 * 3600 * 1000) uninstalled = true;
+      }
+      const active = Boolean(!uninstalled && startedMs && startedMs <= Date.now());
       const elapsedMs = active ? Math.max(0, Date.now() - startedMs) : 0;
       const totalMin = Math.floor(elapsedMs / 60000);
       const days = Math.floor(totalMin / 1440);
@@ -1778,6 +1802,9 @@
       const stageCount = Object.values(stages).filter(Boolean).length;
       return {
         active,
+        uninstalled,
+        uninstalledAt: uninstalled ? (detoxDoc?.uninstalledAt || null) : null,
+        status: uninstalled ? 'uninstalled' : (active ? 'active' : 'not_started'),
         startedAt: active ? new Date(startedMs).toISOString() : null,
         elapsedMs,
         days,
@@ -1797,7 +1824,7 @@
     const endpoint = action === 'stages'
       ? ['/detox-endurance/stages', 'PUT', { stages: payload.stages || {} }]
       : action === 'reset'
-        ? ['/detox-endurance/reset', 'POST', {}]
+        ? ['/detox-endurance/reset', 'POST', { clear: Boolean(payload.clear), uninstalled: Boolean(payload.uninstalled) }]
         : ['/detox-endurance/start', 'POST', {}];
     try {
       return await requestFn(endpoint[0], { method: endpoint[1], body: JSON.stringify(endpoint[2]) });
@@ -1812,13 +1839,25 @@
           base.startedAt = current?.startedAt || nowIso;
           base.source = current?.source && current.source !== 'none' ? current.source : 'manual';
         }
+        base.uninstalled = false;
+        delete base.uninstalledAt;
         base.lastConfirmedAt = nowIso;
       } else if (action === 'reset') {
         const prevMs = base.startedAt ? Math.max(0, Date.now() - Date.parse(base.startedAt)) : 0;
         base.bestDurationMs = Math.max(prevMs, Number(base.bestDurationMs || current?.bestDurationMs || 0));
         base.resetCount = Number(base.resetCount || 0) + 1;
-        base.startedAt = nowIso;
-        base.source = 'manual';
+        if (payload.uninstalled || payload.clear) {
+          base.startedAt = null;
+          base.source = 'none';
+          base.cleared = true;
+          base.uninstalled = Boolean(payload.uninstalled);
+          base.uninstalledAt = payload.uninstalled ? nowIso : null;
+        } else {
+          base.startedAt = nowIso;
+          base.source = 'manual';
+          base.uninstalled = false;
+          delete base.uninstalledAt;
+        }
         base.lastConfirmedAt = nowIso;
       } else if (action === 'stages') {
         base.stages = { ...(base.stages || {}), ...(payload.stages || {}) };

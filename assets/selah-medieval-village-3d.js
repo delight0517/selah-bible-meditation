@@ -382,9 +382,11 @@
       }
 
       // Detox Shield Monument
-      const pillarH = Math.min(1.7, 0.5 + detox.days * 0.05 + detox.stageCount * 0.12);
-      addLowPolyBox(dynamicGroup, -1.6, pillarH * 0.5, 1.5, 0.44, pillarH, 0.44, detox.active ? 0x3c6e71 : 0x9aa39b);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), mat(detox.active ? 0x5bc0be : 0xb7bfb8));
+      const pillarH = detox.uninstalled ? 0.45 : Math.min(1.7, 0.5 + detox.days * 0.05 + detox.stageCount * 0.12);
+      const pillarColor = detox.uninstalled ? 0xb84a4a : (detox.active ? 0x3c6e71 : 0x9aa39b);
+      const orbColor = detox.uninstalled ? 0xe06c75 : (detox.active ? 0x5bc0be : 0xb7bfb8);
+      addLowPolyBox(dynamicGroup, -1.6, pillarH * 0.5, 1.5, 0.44, pillarH, 0.44, pillarColor);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), mat(orbColor));
       orb.position.set(-1.6, pillarH + 0.3, 1.5);
       dynamicGroup.add(orb);
 

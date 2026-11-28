@@ -417,22 +417,23 @@
             toast('Detox 버티기 상태를 동기화했어요.');
           } catch (e) { toast(e.message); }
         },
-        async onResetDetoxEndurance() {
-          if (!confirm('Detox 앱 재설치/초기화로 버티기 기록을 새로 시작할까요?')) return;
+        async onResetDetoxEndurance(opts = {}) {
+          const isUninstall = Boolean(opts?.uninstalled);
+          if (!confirm(isUninstall ? 'Detox 앱이 삭제(Uninstall)된 상태로 기록할까요?' : 'Detox 앱 재설치/초기화로 버티기 기록을 새로 시작할까요?')) return;
           if (!token) {
             const prevMs = detoxEndurance.startedAt ? Math.max(0, Date.now() - Date.parse(detoxEndurance.startedAt)) : 0;
-            detoxEndurance = { active: true, startedAt: new Date().toISOString(), days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: 'manual', resetCount: (detoxEndurance.resetCount || 0) + 1, bestDurationMs: Math.max(prevMs, detoxEndurance.bestDurationMs || 0) };
+            detoxEndurance = { active: !isUninstall, uninstalled: isUninstall, uninstalledAt: isUninstall ? new Date().toISOString() : null, startedAt: isUninstall ? null : new Date().toISOString(), days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: isUninstall ? 'none' : 'manual', resetCount: (detoxEndurance.resetCount || 0) + 1, bestDurationMs: Math.max(prevMs, detoxEndurance.bestDurationMs || 0) };
             localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
             syncWidget();
             return;
           }
           try {
             detoxEndurance = window.SelahCommunity3D?.mutateDetoxWithFallback
-              ? await window.SelahCommunity3D.mutateDetoxWithFallback(request, 'reset', {}, detoxEndurance)
-              : await request('/detox-endurance/reset', { method: 'POST', body: JSON.stringify({}) });
+              ? await window.SelahCommunity3D.mutateDetoxWithFallback(request, 'reset', { clear: Boolean(opts?.clear), uninstalled: isUninstall }, detoxEndurance)
+              : await request('/detox-endurance/reset', { method: 'POST', body: JSON.stringify({ clear: Boolean(opts?.clear), uninstalled: isUninstall }) });
             localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
             syncWidget();
-            toast('버티기 기록을 초기화하고 다시 시작했어요.');
+            toast(isUninstall ? 'Detox 삭제(Uninstall)됨이 반영되었어요.' : '버티기 기록을 초기화하고 다시 시작했어요.');
           } catch (e) { toast(e.message); }
         },
         async onToggleBlockStage(stageId, enabled) {
