@@ -45,6 +45,7 @@ const context = {
   persist: () => {},
   scheduleSync: () => {},
   ensureCurrentBibleChapter: async () => {},
+  preloadAdjacentBibleChapters: () => {},
   applyReadingPosition: () => {}
 };
 vm.createContext(context);
