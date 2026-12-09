@@ -1,7 +1,7 @@
 import { audioLanguageList, editionList, searchYouTube, verifyYouTubePlaylistCoverage } from './youtube-search.js';
 import { discoverAudioCatalogLocale } from './youtube-audio-catalog.js';
 import { MAX_SCHEDULED_COVERAGE_CANDIDATES_PER_RUN, SCHEDULED_CATALOG_CRONS, SCHEDULED_CATALOG_LOCALES_PER_RUN, YOUTUBE_QUOTA_LIMITS } from './youtube-quota.js';
-const TTL = 86400000, ACTIVE = 15000;
+const TTL = 86400000, ACTIVE = 24000;
 // Search.list has a separate 100-call bucket. A full playlist scan costs at most 49 units: 1 playlist, 24 playlistItems, and 24 videos list calls. 180 scans reserve 8,820 of the 10,000 daily non-search units.
 const chapters = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
 const books = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
@@ -30,7 +30,7 @@ function pacificDay(timestamp) {
 export function passage(value) {
   const index=books.indexOf(value?.book);
   if(index<0 || !Number.isInteger(value.chapter) || value.chapter<1 || value.chapter>chapters[index] || typeof value.translation!=='string' || !/^[A-Za-z0-9_-]{1,64}$/.test(value.translation)) fail(400,'invalid_passage');
-  if(value.language!==undefined && !['ko','en','ja','zh-CN','zh-TW'].includes(value.language)) fail(400,'invalid_language');
+  if(value.language!==undefined && !['ko','en','ja','zh-CN','zh-TW','es','pt-BR','fil','ru','uk'].includes(value.language)) fail(400,'invalid_language');
   return {book:value.book,chapter:value.chapter,translation:value.translation,...(value.language?{language:value.language}:{})};
 }
 export function timer(value,now) {
@@ -82,7 +82,7 @@ export default {
         await env.ROOMS.get(env.ROOMS.idFromName(roomId)).fetch(new Request('https://room/internal/create',{method:'POST',body:JSON.stringify(room)}));
         response=json({roomId,hostToken,passage:room.passage,timer:room.timer,expiresAt:room.expiresAt,serverNow:now},201);
       } else {
-        const match=url.pathname.match(/^\/rooms\/([a-f0-9]{32})(\/(join|presence|leave))?$/);
+        const match=url.pathname.match(/^\/rooms\/([a-f0-9]{32})(\/(join|presence|leave|annotations))?$/);
         if(!match) fail(404,'not_found');
         response=await env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request);
       }
@@ -242,37 +242,87 @@ export class TogetherRoom {
         if(editions.some(edition=>!edition))return json({error:'catalog_incomplete'},503);
         return json({schema:meta.schema,locale:meta.locale,generatedAt:meta.generatedAt,query:meta.query,editions});
       }
-      const room=await this.ctx.storage.get('room');
+      const input=['POST','PATCH'].includes(request.method)?await body(request):{};
+      let room=await this.ctx.storage.get('room');
       if(!room || room.expiresAt<=now) fail(410,'room_expired');
       let participants=await this.ctx.storage.get('participants')||{};
-      const snapshot=()=>({roomId:room.roomId,passage:room.passage,timer:room.timer,revision:room.revision,expiresAt:room.expiresAt,participants:Object.values(participants).filter(p=>p.active&&now-p.lastSeen<=ACTIVE),serverNow:now});
+      const snapshot=(since, participantId)=>({
+        roomId:room.roomId,passage:room.passage,timer:room.timer,revision:room.revision,
+        expiresAt:room.expiresAt,serverNow:now,annotationRevision:room.annotationRevision||0,
+        participants:Object.values(participants).filter(p=>p.active&&now-p.lastSeen<=ACTIVE)
+          .map(({participantId,verse,progress,active,lastSeen})=>({participantId,verse,progress,active,lastSeen})),
+        ...(Number.isInteger(since) && since>=0 ? {annotations:(room.annotations||[])
+          .filter(record=>record.revision>since)
+          .map(({owner,...record})=>({...record,mine:owner===participants[participantId]?.writeKey}))} : {})
+      });
       if(request.method==='PATCH' && !url.pathname.endsWith('/join')) {
         if(request.headers.get('Authorization')!==`Bearer ${room.hostToken}`) fail(403,'host_required');
-        const input=await body(request);
-        if(input.passage!==undefined) room.passage=passage(input.passage);
-        if(input.timer!==undefined) room.timer=timer(input.timer,now);
-        room.revision++;
-        await this.ctx.storage.put('room',room);
+        const nextPassage=input.passage===undefined?undefined:passage(input.passage);
+        const nextTimer=input.timer===undefined?undefined:timer(input.timer,now);
+        room=await this.ctx.storage.transaction(async txn=>{
+          const current=await txn.get('room');
+          if(!current||current.expiresAt<=now)fail(410,'room_expired');
+          if(nextPassage!==undefined)current.passage=nextPassage;
+          if(nextTimer!==undefined)current.timer=nextTimer;
+          current.revision++;
+          await txn.put('room',current);
+          return current;
+        });
         return json(snapshot());
       }
-      const input=request.method==='POST'?await body(request):{},participantId=input.participantId||url.searchParams.get('participantId');
+      const participantId=input.participantId||url.searchParams.get('participantId');
       if(!idOK(participantId)) fail(400,'invalid_participant');
       if(request.method==='POST' && url.pathname.endsWith('/join')) {
-        if(!participants[participantId]) {
+        const current=participants[participantId];
+        const writeKey=input.writeKey;
+        if(writeKey!==undefined && !idOK(writeKey)) fail(400,'invalid_participant_key');
+        if(current?.writeKey && current.writeKey!==writeKey) fail(403,'participant_key_required');
+        if(!current) {
           participants=Object.fromEntries(Object.entries(participants).filter(([,p])=>now-p.lastSeen<=ACTIVE));
           if(Object.keys(participants).length>=8) fail(409,'room_full');
         }
-        participants[participantId]={participantId,verse:1,progress:0,active:true,lastSeen:now};
+        participants[participantId]={participantId,verse:current?.verse||1,progress:current?.progress||0,active:true,lastSeen:now,writeKey};
       } else {
-        if(!participants[participantId]) fail(403,'join_required');
+        const participant=participants[participantId];
+        if(!participant) fail(403,'join_required');
+        const authorized=!participant.writeKey || request.headers.get('Authorization')===`Bearer ${participant.writeKey}`;
+        if(request.method==='POST' && !authorized) fail(403,'participant_key_required');
+        if(request.method==='POST' && url.pathname.endsWith('/annotations')) {
+          if(!participant.writeKey) fail(403,'participant_key_required');
+          if(!idOK(input.id) || !['note','underline'].includes(input.kind) ||
+             !Number.isInteger(input.verse) || input.verse<1 || input.verse>176) fail(400,'invalid_annotation');
+          const selected=passage(input.passage);
+          const text=typeof input.text==='string'?input.text.trim():'';
+          if(input.kind==='note' && (!text || text.length>240)) fail(400,'invalid_note');
+          let created=false;
+          room=await this.ctx.storage.transaction(async txn=>{
+            const current=await txn.get('room');
+            if(!current||current.expiresAt<=now)fail(410,'room_expired');
+            const records=current.annotations||[],previous=records.find(r=>r.id===input.id);
+            created=!previous;
+            if(previous) {
+              if(previous.owner!==participant.writeKey) fail(409,'annotation_conflict');
+              return current;
+            }
+            if(records.length>=64) fail(409,'annotation_limit');
+            current.annotationRevision=(current.annotationRevision||0)+1;
+            current.annotations=[...records,{
+              id:input.id,kind:input.kind,verse:input.verse,passage:selected,
+              ...(input.kind==='note'?{text}:{}),owner:participant.writeKey,revision:current.annotationRevision
+            }];
+            await txn.put('room',current);
+            return current;
+          });
+          return json(snapshot(input.since,participantId),created?201:200);
+        }
         if(request.method==='POST' && url.pathname.endsWith('/presence')) {
           if(!Number.isInteger(input.verse)||input.verse<1||input.verse>176||typeof input.progress!=='number'||!Number.isFinite(input.progress)||input.progress<0||input.progress>1||typeof input.active!=='boolean') fail(400,'invalid_presence');
-          participants[participantId]={participantId,verse:input.verse,progress:input.progress,active:input.active,lastSeen:now};
+          participants[participantId]={...participant,verse:input.verse,progress:input.progress,active:input.active,lastSeen:now};
         } else if(request.method==='POST' && url.pathname.endsWith('/leave')) delete participants[participantId];
         else if(request.method!=='GET') fail(405,'method_not_allowed');
       }
       if(request.method==='POST') await this.ctx.storage.put('participants',participants);
-      return json(snapshot());
+      return json(snapshot(request.method==='GET'?undefined:input.since,participantId));
     } catch(error) { return json({error:error.status?error.message:'internal_error'},error.status||500); }
   }
 }

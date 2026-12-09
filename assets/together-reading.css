@@ -1,8 +1,23 @@
-.together-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.together-bar[hidden]{display:none}.together-status{flex:1;min-width:170px;font-size:13px;line-height:1.5}.together-peers{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.bible-verse.together-peer-verse{background:color-mix(in srgb,var(--sage,#799581) 15%,transparent);border-radius:6px;box-shadow:inset 3px 0 color-mix(in srgb,var(--sage,#799581) 40%,transparent)}
-.bible-verse.together-peer-verse::after{content:attr(data-together-peer);display:block;font-family:var(--ui-font);font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:3px 8px}
-.together-invite-dialog input{width:100%;margin:12px 0}.together-invite-dialog p{line-height:1.65}.together-entry{white-space:nowrap}.meditation .together-bar{margin:6px 0 12px}
+.together-entry{white-space:nowrap;flex:0 0 auto}
+body.mobile-reading-focus .passage-picker .together-entry{min-height:36px;padding:6px 10px;font-size:13px}
+body.mobile-reading-focus.reader-settings-collapsed .passage-picker:has(.together-entry),body.mobile-reading-focus.reader-settings-collapsed .passage-picker:has(.reader-gesture-menu){display:flex!important}
+body.mobile-reading-focus.reader-settings-collapsed .passage-picker> :not(.together-entry):not(.reader-gesture-menu){display:none!important}
+.bible-verse.together-peer-verse{box-shadow:inset 2px 0 var(--sage,#799581)}
+.bible-verse.together-underline{text-decoration:underline;text-decoration-color:var(--sage,#799581);text-decoration-thickness:1px;text-underline-offset:.23em}
+.together-panel{width:min(calc(100% - 24px),30rem);max-height:85dvh;padding:1rem 1.25rem;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font-family:var(--ui-font);box-shadow:0 20px 72px #14261f32}
+.together-panel::backdrop{background:#17292340}
+.together-panel-head,.together-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.together-panel-head{justify-content:space-between}
+.together-panel h2,.together-panel h3{margin:.35rem 0}
+.together-panel h2{font-size:1.25rem}
+.together-panel h3{font-size:1.05rem}
+.together-panel p{margin:.4rem 0 .75rem}
+.together-panel details,.together-panel section,.together-panel form{margin:.6rem 0 .9rem}
+.together-panel label,.together-panel summary{font-size:.9rem}
+.together-panel input[readonly],.together-panel textarea{display:block;width:100%;margin:.3rem 0 .6rem}
+.together-panel input[type=number]{width:5ch}
+.together-notes{max-height:min(24dvh,10rem);margin:.5rem 0;padding:0;overflow:auto;list-style:none}
+.together-notes li{padding:.45rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.together-panel [hidden]{display:none!important}
+@media(max-width:560px){.together-panel{margin:auto auto max(8px,env(safe-area-inset-bottom));max-height:72dvh}}
 .together-history{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.together-history h3{margin:0 0 4px}.together-history-row{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.together-history-meta{display:flex;justify-content:space-between;gap:12px;align-items:center}.together-history-row .friend-tools{margin:0}.together-history-row input{min-width:0;flex:1}
-body.mobile-reading-focus .passage-picker .together-entry{flex:0 0 auto;min-height:36px;padding:6px 10px;font-size:13px}body.mobile-reading-focus.reader-settings-collapsed .passage-picker:has(.together-entry),body.mobile-reading-focus.reader-settings-collapsed .passage-picker:has(.reader-gesture-menu){display:flex!important}body.mobile-reading-focus.reader-settings-collapsed .passage-picker> :not(.together-entry):not(.reader-gesture-menu){display:none!important}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr) auto}
-body.mobile-reading-focus .verse-card>div>.passage-actions{display:none}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden]))>.passage-picker{grid-row:1}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden]))>#passageBook{grid-row:2}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden]))>.together-bar{grid-row:3}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden]))>.verse{grid-row:4}body.mobile-reading-focus .verse-card>div:has(>.together-bar:not([hidden]))>.reference{grid-row:5}

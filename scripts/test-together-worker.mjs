@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import worker,{TogetherRoom,passage,timer} from '../together-worker/src/index.js';
 class MemoryStorage {
   data=new Map();
+  queue=Promise.resolve();
+  transaction(fn){const result=this.queue.then(()=>fn(this));this.queue=result.catch(()=>{});return result;}
   async get(k){return structuredClone(this.data.get(k));}
   async put(k,v){this.data.set(k,structuredClone(v));}
   async setAlarm(v){this.alarm=v;}
@@ -35,7 +37,7 @@ assert.equal(result.data.passage.chapter,2);assert.equal(result.data.timer.endsA
 assert.equal((await call(`${route}/presence`,'POST',{participantId:b,verse:0,progress:.5,active:true})).status,400);
 assert.equal((await call(`${route}/presence`,'POST',{participantId:b,verse:2,progress:2,active:true})).status,400);
 const instance=rooms.get(roomId),stored=await instance.ctx.storage.get('participants');
-stored[b].lastSeen=Date.now()-16000;await instance.ctx.storage.put('participants',stored);
+stored[b].lastSeen=Date.now()-25000;await instance.ctx.storage.put('participants',stored);
 assert.equal((await call(`${route}?participantId=${a}`)).data.participants.some(p=>p.participantId===b),false);
 assert.equal((await call('/rooms','POST',{passage:selection},null,'https://evil.example')).status,403);
 await call(`${route}/leave`,'POST',{participantId:a});
@@ -46,4 +48,22 @@ await instance.alarm();assert.equal(instance.ctx.storage.data.size,0);
 const full=await call('/rooms','POST',{passage:selection});
 for(let i=0;i<8;i++)assert.equal((await call(`/rooms/${full.data.roomId}/join`,'POST',{participantId:i.toString(16).padStart(32,'0')})).status,200);
 assert.equal((await call(`/rooms/${full.data.roomId}/join`,'POST',{participantId:'f'.repeat(32)})).status,409);
+const v2=await call('/rooms','POST',{passage:selection}),v2Route=`/rooms/${v2.data.roomId}`;
+const keyA='1'.repeat(32),keyB='2'.repeat(32),id='3'.repeat(32);
+await call(v2Route+'/join','POST',{participantId:a,writeKey:keyA,since:0});
+await call(v2Route+'/join','POST',{participantId:b,writeKey:keyB,since:0});
+assert.equal((await call(v2Route+'/join','POST',{participantId:a,writeKey:keyB})).status,403);
+const note={id,kind:'note',text:'조용히 읽어요',verse:3,passage:selection,participantId:a,since:0};
+assert.equal((await call(v2Route+'/annotations','POST',note,keyB)).status,403);
+const written=await call(v2Route+'/annotations','POST',note,keyA);
+assert.equal(written.status,201);
+assert.equal(written.data.annotationRevision,1);
+assert.equal(written.data.annotations[0].mine,true);
+assert.equal(JSON.stringify(written.data).includes(keyA),false);
+assert.equal((await call(v2Route+'/annotations','POST',note,keyA)).data.annotationRevision,1);
+const bPoll={participantId:b,verse:1,progress:0,active:true};
+const delta=await call(v2Route+'/presence','POST',{...bPoll,since:0},keyB);
+assert.equal(delta.data.annotations[0].text,note.text);
+assert.equal(delta.data.annotations[0].mine,false);
+assert.deepEqual((await call(v2Route+'/presence','POST',{...bPoll,since:1},keyB)).data.annotations,[]);
 console.log('Together Worker: validation, room capability, host control, timer, presence, expiry, CORS and capacity passed.');
