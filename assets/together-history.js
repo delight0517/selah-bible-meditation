@@ -48,19 +48,24 @@
   }
 
   async function recordTogetherRoom(event) {
-    if (!token || !accountId || !accountStateReady || !event?.roomId || !event?.passage) return;
+    if (!event?.roomId || !event?.passage) return;
+    const signedIn = Boolean(token && accountId && accountStateReady);
+    if (!signedIn && (!event.saveLocal || token || (db.owner && db.owner !== '@local'))) return;
+    const sameScope = () => signedIn
+      ? accountId === owner && token === authToken && accountStateReady
+      : !token && (!db.owner || db.owner === '@local');
     const roomKey = String(event.roomId), owner = accountId, authToken = token;
     const pending = window.__selahTogetherRecordPending ??= new Map();
     const previous = pending.get(roomKey) || Promise.resolve();
     const operation = previous.catch(() => {}).then(async () => {
-      if (accountId !== owner || token !== authToken || !accountStateReady) return;
+      if (!sameScope()) return;
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(roomKey));
-      if (accountId !== owner || token !== authToken || !accountStateReady) return;
+      if (!sameScope()) return;
       const id = Array.from(new Uint8Array(digest)).slice(0, 16).map(n => n.toString(16).padStart(2, '0')).join('');
       const passage = { book: String(event.passage.book || '').slice(0, 16), chapter: Math.max(1, Math.min(200, Number(event.passage.chapter) || 1)), translation: String(event.passage.translation || '').slice(0, 80), language: String(event.passage.language || '').slice(0, 16) };
       const rows = db.togetherReads || (db.togetherReads = []);
       const row = rows.find(item => item.id === id);
-      if (!row) rows.push({ id, passage, participantCount: Math.max(1, Math.min(100, Number(event.participantCount) || 1)), startedAt: Date.now(), updatedAt: Date.now(), endedAt: 0, friendName: '' });
+      if (!row) rows.push({ id, passage, participantCount: Math.max(1, Math.min(100, Number(event.participantCount) || 1)), startedAt: Date.now(), updatedAt: Date.now(), endedAt: Number(event.endedAt) || 0, friendName: '' });
       else {
         const count = Math.max(1, Math.min(100, Number(event.participantCount) || 1));
         if (SelahData.stable(row.passage) === SelahData.stable(passage) && row.participantCount === count && (!event.endedAt || row.endedAt)) return;

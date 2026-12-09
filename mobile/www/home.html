@@ -51,7 +51,7 @@ function renderHome(locale){
   document.getElementById("homeActions").setAttribute("aria-label",copy.read+" / "+copy.meditate);
   for(const [id,key] of [["homeAttendance","attendance"],["homeReflections","reflections"],["homeCards","cards"]])document.getElementById(id).textContent=state.available?state[key].toLocaleString(lang):"—";
   if(!state.available)document.getElementById("homeStorageStatus").textContent=copy.unavailable;
-  for(const [id,action] of [["readFromHome","read"],["meditateFromHome","meditate"],["togetherFromHome","read"]])document.getElementById(id).href="./index.html?homeAction="+action+"&lang="+encodeURIComponent(lang);
+  for(const [id,action] of [["readFromHome","read"],["meditateFromHome","meditate"],["togetherFromHome","together"]])document.getElementById(id).href="./index.html?homeAction="+action+"&lang="+encodeURIComponent(lang);
 }
 renderHome(requested|| (state.language&&state.language!=="auto"?state.language:savedLocale&&savedLocale!=="auto"?savedLocale:deviceLocale));
 languageControl.onchange=()=>renderHome(languageControl.value);
