@@ -47,3 +47,23 @@ const pending = window.SelahTogetherBridge.recordRoom({ ...room, roomId: 'c'.rep
 context.accountId = 'bluecloud|other-reader'; await pending;
 assert.equal(db.togetherReads.length, beforeSwitch, 'an account switch during hashing drops the stale write');
 console.log('Private co-reading history PASS: auth gate, hashed room IDs, dedupe, nickname edit, passage/group/end updates, account-switch guard.');
+
+const indexSource=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const transferStart=indexSource.indexOf('const togetherFinishTransferKey=');
+const transferEnd=indexSource.indexOf('window.SelahTogetherBridge=',transferStart);
+const transferCode=indexSource.slice(transferStart,transferEnd);
+const values=new Map(), cloudDB={owner:'signed-in',reflections:[{id:'other-account-note'}]};
+values.set('accounts',JSON.stringify({'@local':{
+  reflections:[{id:'r-together-kept',text:'my note'},{id:'private-note',text:'stay local'}],
+  togetherReads:[{id:'hash-of-room'},{id:'another-room'}]
+}}));
+values.set('selah.together.finish-transfer.v1',JSON.stringify({historyId:'hash-of-room',reflectionIds:['r-together-kept']}));
+const transferContext=vm.createContext({
+  token:'signed', accountId:'signed-in', db:cloudDB, unifiedAccountsKey:'accounts', SelahData:{clone:structuredClone},
+  localStorage:{getItem:key=>values.get(key),removeItem:key=>values.delete(key)},persist(){}
+});
+vm.runInContext(transferCode+'\n;adoptFinishedTogetherRoom();',transferContext);
+assert.deepEqual(cloudDB.reflections.map(row=>row.id),['other-account-note','r-together-kept']);
+assert.deepEqual(Array.from(cloudDB.togetherReads,row=>row.id),['hash-of-room']);
+assert.equal(values.has('selah.together.finish-transfer.v1'),false);
+console.log('Finish-to-login transfer PASS: only the explicitly selected room and notes move into the signed-in account.');

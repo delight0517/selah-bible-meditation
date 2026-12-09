@@ -1,7 +1,8 @@
 (() => {
   const bridge = window.SelahTogetherBridge;
   if (!bridge) return;
-  const endpoint = 'https://selah-together.rogan2534.workers.dev';
+  const endpoint = 'https://selah-together.imdisablebutgodisable.workers.dev';
+  const legacyEndpoint = 'https://selah-together.rogan2534.workers.dev';
   const $ = id => document.getElementById(id);
   const texts = {
     ko: ['함께 읽기', '친구와 함께 동시에 성경 읽기 초대', '이 URL을 보내면 같은 말씀 페이지에서 함께 읽어요. 상대의 읽는 위치가 옅게 표시되고, 시간 묵상은 같은 종료 시각을 사용해요.', '링크 복사', '닫기', '함께 읽기 나가기', '상대 참여를 기다리는 중', '함께 읽는 중', '연결을 다시 확인하는 중…', '초대 링크를 만들지 못했어요. 연결을 확인하고 다시 눌러 주세요.', '링크를 가진 사람은 본문과 읽는 위치를 볼 수 있어요. 묵상·기도·계정 정보는 공유하지 않으며 방은 24시간 후 만료돼요.', '상대', '읽는 위치', '공유 시간이 끝났어요.', '초대 링크가 만료됐거나 방에 연결할 수 없어요.'],
@@ -162,10 +163,10 @@
     }
     if(!modal.open) modal.showModal();
   }
-  async function request(path,method='GET',data,key) {
+  async function request(path,method='GET',data,key,legacy=session?.legacy) {
     const headers={'content-type':'application/json'};
     if(key)headers.authorization='Bearer '+key;
-    const response=await fetch(endpoint+path,{method,headers,body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const response=await fetch((legacy?legacyEndpoint:endpoint)+path,{method,headers,body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
     const result=await response.json();
     if(!response.ok)throw Object.assign(Error(result.error||'Room unavailable'),{status:response.status});
     return result;
@@ -318,7 +319,7 @@
       hash.delete('selahRoom');url.hash=hash.toString();url.searchParams.delete('selahRoom');
       history.replaceState(null,'',url);
       showPanel(null,true);
-      void request(route(old,'/leave'),'POST',{participantId:old.participantId},old.writeKey).catch(()=>{});
+      void request(route(old,'/leave'),'POST',{participantId:old.participantId},old.writeKey,old.legacy).catch(()=>{});
     }catch{message(labels.problem);}
     finally{working=false;}
   }
@@ -333,7 +334,12 @@
       session=saved?.roomId===roomId?{...saved,writeKey:saved.writeKey||hex(16)}:{roomId,participantId:hex(16),writeKey:hex(16)};
       localDraft=JSON.parse(sessionStorage.getItem('selah.together.draft.'+roomId)||'null');
       $('togetherNote').value=localDraft?.text||'';
-      await join(true);
+      try { await join(true); }
+      catch(error) {
+        if(error.status!==410||session.legacy||session.hostToken)throw error;
+        session.legacy=true;
+        await join(true);
+      }
       const linked=window.SelahReadingLinks.parse(location.href);
       if(linked&&snapshot?.passage.book===linked.book&&snapshot?.passage.chapter===linked.chapter)bridge.goToVerse?.(linked.verse);
     }catch{session=null;bridge.toast(t(14));}
