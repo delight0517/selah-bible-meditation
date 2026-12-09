@@ -295,20 +295,15 @@
     },
     {
       "id": "SELAH-LIVE-TOGETHER-READING",
-      "revision": 8,
-      "title": "초대 URL 함께 읽기 및 계정별 기록·친구 별명",
+      "revision": 9,
+      "title": "초대 링크 함께 읽기, 밑줄·짧은 묵상과 마치기",
       "acceptance": [
-        "말씀 읽기 안에서 함께 읽기 버튼으로 URL 생성",
-        "상대 URL 입장 시 같은 번역본·책·장으로 열린다",
-        "상대가 읽는 절을 옅은 표시로 보여준다",
-        "시간 묵상은 서버 종료 시각 기준 타이머를 공유한다",
-        "묵상·기도·계정 정보는 전송하지 않는다",
-        "로그인한 참가자는 함께 읽은 본문·시작 시각·참여 인원을 본인 BlueCloud 기록에 저장한다",
-        "방 ID 원문·계정 정보·묵상과 기도는 함께 읽기 Worker나 다른 참가자에게 전송하지 않는다",
-        "각 계정에서 함께 읽은 기록의 친구 별명을 수정하고 여러 기기에서 동기화한다",
-        "방 입장·본문 변경·참여 인원 변경·나가기 때만 이력을 갱신하며 주기적 presence poll은 저장을 반복하지 않는다",
-        "초대 HTTPS 링크에 책·장·절·번역·언어·방 번호를 유지한다",
-        "연결된 Apple 앱은 같은 초대 링크로 열리고 앱이 없으면 브라우저에서 같은 방과 본문으로 열린다; 도메인 연결 공개·설치·실기기 확인은 별도 증거가 필요하다"
+        "계정 없이 방 링크를 만들고 참가하면 첫 화면에서 같은 성경 본문을 읽는다.",
+        "상대 위치·공유 밑줄은 본문 높이·폭을 바꾸지 않는다. 모임 도구와 상대방의 본문·타이머는 직접 열 때 표시된다.",
+        "명시적으로 공유한 짧은 묵상과 밑줄만 방 참가자가 보고, 방이 24시간 후 만료된다.",
+        "변경된 주석만 전달하며 백그라운드의 반복 동기화를 멈춘다.",
+        "마치기에서 내 묵상과 밑줄을 기기에 보관하고, 원하면 Google 또는 BlueCloud로 들어가 계정에 저장한다.",
+        "이미 완료한 첫 안내를 반복하지 않는다. 공개 안내에는 모집 링크나 묵상 내용이 없다."
       ],
       "paths": [
         "index.html",
@@ -330,16 +325,18 @@
         "macos/Sources/SelahApp.swift",
         "macos/Selah.entitlements",
         "mobile/ios/App/App/Selah.entitlements",
-        "scripts/test-shared-reading-links.mjs"
+        "scripts/test-shared-reading-links.mjs",
+        "together/index.html",
+        "sitemap.xml"
       ],
       "platforms": {
         "web": {
           "owner": "Selah shared invitation task",
           "state": "implemented",
-          "appliedRevision": 8,
-          "source": "codex/selah-all-devices-audio-20261010",
-          "build": "1.0.23/95",
-          "evidence": "Source route and two-client tests pass; live Worker two participants same passage/edition passes. Mac95 notarized but launch denied for missing eligible associated-domains profile; installed trusted94 restored; signed iOS95 archive includes Associated Domains. Public AASA endpoint HTTP404; universal app selection, no-app device case, Safari and physical iOS runtime remain pending. Windows custom protocol remains request-only; no remote work performed.",
+          "appliedRevision": 9,
+          "source": "canonical web and together Worker",
+          "build": "source-only",
+          "evidence": "Two-client DOM and Durable Object tests cover guest joining, stable layout classes, note/underline deltas and finishing. Public rollout is separate.",
           "workItem": "selah-live-together-20261003"
         },
         "windows": {
@@ -348,25 +345,25 @@
           "appliedRevision": null,
           "source": "codex/selah-all-devices-audio-20261010",
           "build": "1.0.23/95",
-          "evidence": "Source route and two-client tests pass; live Worker two participants same passage/edition passes. Mac95 notarized but launch denied for missing eligible associated-domains profile; installed trusted94 restored; signed iOS95 archive includes Associated Domains. Public AASA endpoint HTTP404; universal app selection, no-app device case, Safari and physical iOS runtime remain pending. Windows custom protocol remains request-only; no remote work performed.",
+          "evidence": "Revision 9 requires fresh verification.",
           "workItem": "selah-live-together-20261003"
         },
         "macos": {
           "owner": "Selah shared invitation task",
-          "state": "implemented",
-          "appliedRevision": 8,
+          "state": "pending",
+          "appliedRevision": null,
           "source": "codex/selah-all-devices-audio-20261010",
           "build": "1.0.23/95",
-          "evidence": "Source route and two-client tests pass; live Worker two participants same passage/edition passes. Mac95 notarized but launch denied for missing eligible associated-domains profile; installed trusted94 restored; signed iOS95 archive includes Associated Domains. Public AASA endpoint HTTP404; universal app selection, no-app device case, Safari and physical iOS runtime remain pending. Windows custom protocol remains request-only; no remote work performed.",
+          "evidence": "Revision 9 requires fresh verification.",
           "workItem": "selah-live-together-20261003"
         },
         "ios": {
           "owner": "Selah shared invitation task",
-          "state": "implemented",
-          "appliedRevision": 8,
+          "state": "pending",
+          "appliedRevision": null,
           "source": "codex/selah-all-devices-audio-20261010",
           "build": "1.0.23/95",
-          "evidence": "Source route and two-client tests pass; live Worker two participants same passage/edition passes. Mac95 notarized but launch denied for missing eligible associated-domains profile; installed trusted94 restored; signed iOS95 archive includes Associated Domains. Public AASA endpoint HTTP404; universal app selection, no-app device case, Safari and physical iOS runtime remain pending. Windows custom protocol remains request-only; no remote work performed.",
+          "evidence": "Revision 9 requires fresh verification.",
           "workItem": "selah-live-together-20261003"
         }
       }
