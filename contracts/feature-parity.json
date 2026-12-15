@@ -1799,6 +1799,73 @@
         }
       },
       "workItem": "selah-camera-gesture-controls-20261020"
+    },
+    {
+      "id": "SELAH-IMMERSIVE-READER-VOICE-READING",
+      "revision": 1,
+      "title": "몰입 읽기(책처럼 읽기)와 절 표시 녹음 성경",
+      "acceptance": [
+        "기존 집중 읽기 화면은 그대로 유지되고, 몰입 읽기는 별도 모드로 열린다. 기존 읽기 화면의 표시 설정 줄에 '몰입 읽기' 버튼이 있다.",
+        "몰입 읽기는 화면 전체를 본문으로 채우고 처음에는 버튼이 보이지 않는다. 본문을 한 번 누르면 위·아래 도구가 나타났다가 4초 뒤 사라진다.",
+        "두 손가락 핀치(또는 Ctrl/⌘+휠)로 글자 크기가 15~40px 사이에서 바뀌고, 읽던 절이 화면에서 벗어나지 않는다.",
+        "설정에서 절 번호+장 표시 또는 장만 표시, 스크롤/쪽 넘김, 명조/고딕, 종이/흰색/밤 테마를 고를 수 있고 기기에 저장된다.",
+        "A/B 실험 reader-mode-v1은 사용자마다 a(기본 읽기) 또는 b(몰입 읽기)를 무작위 배정한다. 말씀 읽기 시작 시 사용자에게 맞는 방식이 열린다.",
+        "각 방식의 사용 시간(90초 이상 무입력 제외), 읽은 장 수, 직접 고른 횟수를 기기에 기록한다. 직접 고른 횟수 차이가 2 이상이거나, 두 방식 모두 3회 이상 쓰였고 한쪽 점수가 20% 이상 높으면 그 방식을 기본으로 준다.",
+        "reading_start, reader_30s, reader_120s, exposure, cta_click 이벤트를 기존 익명 실험 집계 엔드포인트로 보내며 분석 제외 설정을 존중한다. 개발자 분석 화면에 A · 기본 읽기 / B · 몰입 읽기로 표시한다.",
+        "녹음은 마이크 권한을 받은 뒤에만 시작하고, '다음 절' 버튼을 누를 때마다 녹음 시간에 절 표시를 남기며 해당 절을 강조한다. 되돌리기, 일시정지, 끝내기, 두 번 눌러 취소가 있다.",
+        "녹음 확인 화면은 절 표시를 눌러 그 절부터 듣게 하고, 듣는 동안 현재 절을 강조한다. 번역본과 함께 기기 IndexedDB에 저장되며 이 장의 녹음 목록에서 다시 듣고 지울 수 있다.",
+        "공개는 로그인했고 bible-rights.json에서 재배포가 허용된 번역본(예: 개역한글)일 때만 고를 수 있다. 공개 업로드 서버가 준비되기 전에는 '공개 대기'로 기기에만 저장하고 그렇게 안내한다.",
+        "iOS Info.plist에 마이크 사용 설명이 있다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-immersive-reader.js",
+        "assets/selah-immersive-reader.css",
+        "analytics-worker/src/index.js",
+        "mobile/ios/App/App/Info.plist",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "mobile/www/",
+        "scripts/test-immersive-reader.cjs",
+        "contracts/feature-parity.json",
+        "SHARED_APP_BUILD.json",
+        "TODO.md",
+        "scripts/test-market-experiment-worker.mjs",
+        ".github/workflows/shared-app.yml"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "feature/immersive-reader-voice-reading",
+          "build": "1.0.39 / build 130 source; Pages deploy after merge",
+          "evidence": "vm unit test (A/B choice, rights gate) and jsdom smoke test (open, settings, chapter move, record/mark/undo/review) pass. Browser runtime and analytics worker deploy pending."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "implementing",
+          "appliedRevision": null,
+          "source": "feature/immersive-reader-voice-reading",
+          "build": "1.0.39 / build 130 shared source; hosted runtime pending",
+          "evidence": "Uses the shared hosted reader; runtime check after web deploy pending."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": null,
+          "source": "feature/immersive-reader-voice-reading",
+          "build": "not rebuilt",
+          "evidence": "Hosted-page feature; macOS microphone entitlement and WebKit media permission not yet reviewed."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "implementing",
+          "appliedRevision": null,
+          "source": "feature/immersive-reader-voice-reading",
+          "build": "1.0.39 / build130 candidate (mobile/www copied)",
+          "evidence": "Shared source copied to mobile/www and NSMicrophoneUsageDescription added. Xcode build, physical-device install, pinch and WKWebView microphone recording pending."
+        }
+      }
     }
   ]
 }
