@@ -1,8 +1,8 @@
 {
   "appId": "selah",
-  "version": "1.0.38",
-  "build": 129,
+  "version": "1.0.39",
+  "build": 130,
   "dataContractVersion": 1,
   "canonicalUrl": "https://delight0517.github.io/selah-bible-meditation/",
-  "description": "Selah mobile reading viewport fills available height; front camera default with rear camera selection"
+  "description": "Selah immersive book-like reader with per-user A/B reading-mode preference; verse-marked voice reading recordings"
 }
