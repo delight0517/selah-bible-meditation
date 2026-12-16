@@ -89,7 +89,7 @@
     for (const kind of ['fields', 'records', 'deleted']) for (const key of new Set([...Object.keys(a[kind]), ...Object.keys(b[kind])])) meta[kind][key] = clone(compare(a[kind][key], b[kind][key]) >= 0 ? a[kind][key] : b[kind][key]);
     for (const source of [a.recovery, b.recovery]) for (const value of Object.values(source)) remember(meta, value.collection, value.id, value.value);
     const out = {};
-    const modeled = new Set([...collections, ...registers.map(path => path.split('.')[0]), ...liveFields, 'firstUsedAt', 'attendanceDays', 'feedbackPrompt', 'customFontData', 'bibleContentLanguage', '_selahSync']);
+    const modeled = new Set([...collections, ...registers.map(path => path.split('.')[0]), ...liveFields, 'firstUsedAt', 'attendanceDays', 'bibleReadDays', 'feedbackPrompt', 'customFontData', 'bibleContentLanguage', '_selahSync']);
     for (const key of new Set([...Object.keys(local), ...Object.keys(remote)])) if (!privateFields.has(key) && !modeled.has(key)) out[key] = mergeExtension(local[key], remote[key]);
     for (const name of collections) {
       const aa = new Map((local[name] || []).map(value => [value.id || name + '-' + hash(value), value]));
@@ -136,6 +136,7 @@
     out.firstUsedAt = Math.min(...[local.firstUsedAt, remote.firstUsedAt].map(Number).filter(n => n > 0)) || Date.now();
     if (!Number.isFinite(out.firstUsedAt)) out.firstUsedAt = Date.now();
     out.attendanceDays = [...new Set([...(local.attendanceDays || []), ...(remote.attendanceDays || [])])].sort();
+    out.bibleReadDays = [...new Set([...(local.bibleReadDays || []), ...(remote.bibleReadDays || [])].filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort();
     out._selahSync = meta;
     out._rev = Number(remote._rev) || 0;
     return out;

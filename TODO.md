@@ -1,3 +1,8 @@
+## Fleet Bible-reading integration · 2026-12-16
+- [x] After 120 seconds of visible focused Scripture reading, record only the Asia/Seoul day in the signed-in account's `bibleReadDays`; meditation attendance is not used as a reading substitute.
+- [x] Merge the date set across Selah sync and mirror the shared-reader update in generated Capacitor web assets. No passage or note content is sent to Fleet.
+- [ ] Deploy Selah source and verify BlueCloud round-trip, iPhone/hosted readers, and Fleet eligibility end-to-end. Feature contract: `SELAH-FOCUSED-READ-DAY-RECORD` revision 1. Source implementation is not runtime proof.
+
 ## Selah 함께 읽기 v9 · 2026-12-09
 - [x] 초대 링크, 본문 배치가 바뀌지 않는 함께 읽기 표시, 밑줄·짧은 묵상, 마치기 및 계정 이관을 웹과 iOS 공유 소스에 연결하고 두 참가자 테스트를 통과했다.
 - [ ] Worker와 Pages 공개 배포, 익명 초대 링크, 실제 Google·BlueCloud 로그인 및 실기기 실행을 각각 확인한다.

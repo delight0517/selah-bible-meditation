@@ -1799,6 +1799,34 @@
         }
       },
       "workItem": "selah-camera-gesture-controls-20261020"
+    },
+    {
+      "id": "SELAH-FOCUSED-READ-DAY-RECORD",
+      "revision": 1,
+      "title": "Two-minute focused Scripture reading day synced to the BlueCloud account",
+      "acceptance": [
+        "After 120 seconds of visible, foreground focused Scripture reading in Selah, the app records the Asia/Seoul calendar day in bibleReadDays.",
+        "The account sync merges bibleReadDays by set union; the record contains only a date and no passage, verse, reflection, prayer, or reading text.",
+        "Meditation completion and community attendance alone do not create a bibleReadDays entry.",
+        "The Fleet service can query the authenticated account's Selah cloud state and qualify only a record for the current Asia/Seoul day.",
+        "Web, hosted Windows/macOS surfaces, and the generated Capacitor reader keep the same field meaning; device and deployed runtime checks remain separately tracked."
+      ],
+      "paths": [
+        "index.html",
+        "scripts/unified-data.js",
+        "contracts/selah-cloud-state.schema.json",
+        "mobile/www/index.html",
+        "mobile/www/scripts/unified-data.js",
+        "contracts/feature-parity.json",
+        "TODO.md"
+      ],
+      "platforms": {
+        "web": { "owner": "Selah shared reader", "state": "implementing", "appliedRevision": 1, "source": "feat/selah-bible-read-marker", "build": "source candidate", "evidence": "Adds a Seoul-day marker after 120 seconds in visible mobile focused reading; runtime and Pages deployment pending." },
+        "windows": { "owner": "Selah Windows hosted-reader owner", "state": "pending", "appliedRevision": null, "source": "feat/selah-bible-read-marker", "build": "not verified", "evidence": "Shared hosted source applies; Windows runtime and account sync are unverified." },
+        "macos": { "owner": "Selah macOS native host", "state": "pending", "appliedRevision": null, "source": "feat/selah-bible-read-marker", "build": "not verified", "evidence": "Native host/runtime behavior and account sync have not been checked." },
+        "ios": { "owner": "Selah iPhone Capacitor app", "state": "implementing", "appliedRevision": 1, "source": "feat/selah-bible-read-marker", "build": "generated web source candidate", "evidence": "Generated reader and sync source updated; device install and account round-trip remain unverified." }
+      },
+      "workItem": "bb-b8d7c109-fa07-4954-8bb5-34abd48993a4"
     }
   ]
 }
