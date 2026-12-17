@@ -1,8 +1,8 @@
 {
   "appId": "selah",
   "version": "1.0.54",
-  "build": 145,
+  "build": 146,
   "dataContractVersion": 1,
   "canonicalUrl": "https://delight0517.github.io/selah-bible-meditation/",
-  "description": "Selah 3D village life sharing replies, live plaza polling, and BlueCloud sync"
+  "description": "Disable automatic visitor and feature analytics on iOS"
 }
