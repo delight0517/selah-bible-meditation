@@ -23,11 +23,12 @@
     storage.removeItem('selah.attendance.share.' + accountId);
   }
 
-  async function deleteAccount(request, confirmation) {
+  async function deleteAccount(request, confirmation, currentPassword) {
     if (confirmation !== 'DELETE') throw new Error('confirmation_required');
+    if (typeof currentPassword !== 'string' || !currentPassword) throw new Error('reauthentication_required');
     const result = await request('/account/delete', {
       method: 'POST',
-      body: JSON.stringify({ confirmation: 'DELETE' })
+      body: JSON.stringify({ confirmation: 'DELETE', currentPassword })
     });
     if (result?.ok !== true || result?.deleted !== true) throw new Error('deletion_unconfirmed');
   }
@@ -41,7 +42,9 @@
     ja: ['BlueCloud アカウントを完全に削除', 'このアカウントと連携アプリのサーバー上の記録が削除されます。元に戻せません。この端末の該当記録も削除されます。', '続行するには DELETE と入力してください。', 'アカウントを削除', 'キャンセル', 'ログアウトして再度ログインしてください。', '削除を確認できませんでした。接続を確認してください。', 'アカウントを削除しました。'],
     en: ['Delete entire BlueCloud account', 'This permanently deletes your account and server records across connected apps. Account records on this device will also be removed.', 'Type DELETE to continue.', 'Delete account', 'Cancel', 'Sign out and sign in again before deleting.', 'Deletion could not be confirmed. Check your connection.', 'Your account was deleted.']
   };
-  const labels = strings[document.documentElement.lang?.split('-')[0]] || strings.en;
+  const language = document.documentElement.lang?.split('-')[0] || 'en';
+  const labels = strings[language] || strings.en;
+  const passwordLabel = { ko: '현재 계정 비밀번호', ja: '現在のアカウントのパスワード', en: 'Current account password' }[language] || 'Current account password';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn ghost';
@@ -59,25 +62,36 @@
   dialog.querySelector('h2').textContent = labels[0];
   dialog.querySelector('p').textContent = labels[1];
   dialog.querySelector('label').textContent = labels[2];
+  const passwordLabelElement = document.createElement('label');
+  passwordLabelElement.textContent = passwordLabel;
+  const password = document.createElement('input');
+  password.type = 'password';
+  password.autocomplete = 'current-password';
+  passwordLabelElement.append(password);
+  input.before(passwordLabelElement);
   cancel.textContent = labels[4];
   confirm.textContent = labels[3];
   confirm.disabled = true;
   button.onclick = () => {
     input.value = '';
+    password.value = '';
     status.textContent = '';
     confirm.disabled = true;
     dialog.showModal();
   };
-  input.oninput = () => { confirm.disabled = input.value !== 'DELETE'; };
+  const updateConfirm = () => { confirm.disabled = input.value !== 'DELETE' || !password.value; };
+  input.oninput = password.oninput = updateConfirm;
+  dialog.addEventListener('close', () => { password.value = ''; });
   cancel.onclick = () => dialog.close();
   dialog.addEventListener('cancel', event => { if (deleting) event.preventDefault(); });
   confirm.onclick = async () => {
-    if (deleting || !token || !accountId || input.value !== 'DELETE') return;
+    if (deleting || !token || !accountId || input.value !== 'DELETE' || !password.value) return;
     const deletingAccount = accountId;
     deleting = true;
     confirm.disabled = cancel.disabled = button.disabled = true;
     try {
-      await deleteAccount(request, input.value);
+      await deleteAccount(request, input.value, password.value);
+      password.value = '';
       if (accountId === deletingAccount) {
         clearTimeout(syncTimer);
         token = '';
@@ -95,7 +109,8 @@
       deleting = false;
       status.textContent = error.status === 403 && error.message === 'reauthentication_required' ? labels[5] : labels[6];
       cancel.disabled = button.disabled = false;
-      confirm.disabled = input.value !== 'DELETE';
+      password.value = '';
+      confirm.disabled = true;
     }
   };
 })(typeof globalThis === 'undefined' ? this : globalThis);

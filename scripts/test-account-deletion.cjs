@@ -18,14 +18,15 @@ function storage(values) {
     calls++;
     assert.equal(path, '/account/delete');
     assert.equal(options.method, 'POST');
-    assert.deepEqual(JSON.parse(options.body), { confirmation: 'DELETE' });
+    assert.deepEqual(JSON.parse(options.body), { confirmation: 'DELETE', currentPassword: 'synthetic' });
     return { ok: true, deleted: true };
   };
   await assert.rejects(deleteAccount(request, ''));
   assert.equal(calls, 0);
-  await assert.rejects(deleteAccount(async () => ({ ok: true }), 'DELETE'));
-  await assert.rejects(deleteAccount(async () => { throw Error('offline'); }, 'DELETE'));
-  await deleteAccount(request, 'DELETE');
+  await assert.rejects(deleteAccount(async () => ({ ok: true }), 'DELETE', 'synthetic'));
+  await assert.rejects(deleteAccount(async () => { throw Error('offline'); }, 'DELETE', 'synthetic'));
+  await assert.rejects(deleteAccount(request, 'DELETE'));
+  await deleteAccount(request, 'DELETE', 'synthetic');
   const local = storage({
     'selah.accounts.v1': JSON.stringify({ alice: { owner: 'alice' }, bob: { owner: 'bob' }, '@local': { text: 'guest' } }),
     'selah.v1': JSON.stringify({ owner: 'alice' }),

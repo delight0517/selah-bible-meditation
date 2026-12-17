@@ -1966,6 +1966,46 @@
           "evidence": "scripts/test-ios-analytics-privacy.cjs"
         }
       }
+    },
+    {
+      "id": "SELAH-BLUECLOUD-ACCOUNT-DELETION",
+      "revision": 1,
+      "title": "BlueCloud 계정 삭제 및 인증 재확인",
+      "acceptance": [
+        "현재 자격 증명과 명시적 확인 후에만 삭제를 요청한다.",
+        "서버가 삭제를 확인한 뒤 해당 계정의 로컬 기록만 제거한다.",
+        "서버 저장 내구성과 다른 계정 보호를 검증한다."
+      ],
+      "paths": [
+        "scripts/selah-account-deletion.js",
+        "scripts/test-account-deletion.cjs",
+        "mobile/scripts/copy-web.mjs",
+        "mobile/www/",
+        "SHARED_APP_BUILD.json",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "windows": {
+          "owner": "Selah windows",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "macos": {
+          "owner": "Selah macos",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "ios": {
+          "owner": "Selah ios",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        }
+      }
     }
   ]
 }
