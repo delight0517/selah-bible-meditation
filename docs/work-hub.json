@@ -5,7 +5,7 @@
     "selah-apple-feature-parity-20261003",
     "selah-windows-feature-runtime-20261003"
   ],
-  "updatedAt": "2026-10-21",
+  "updatedAt": "2026-12-21",
   "scopeCatalog": [
     {
       "id": "selah.analytics.gsc-baseline",
@@ -83,6 +83,34 @@
       "resources": [
         "index.html reader initialization",
         "scripts/test-reader-startup.cjs"
+      ]
+    },
+    {
+      "id": "selah.reader.zoom-anchor",
+      "title": "Selah reader zoom-anchor",
+      "resources": [
+        "selah.reader.zoom-anchor"
+      ]
+    },
+    {
+      "id": "selah.reader.chapter-transition",
+      "title": "Selah reader chapter-transition",
+      "resources": [
+        "selah.reader.chapter-transition"
+      ]
+    },
+    {
+      "id": "selah.reader.chapter-location",
+      "title": "Selah reader chapter-location",
+      "resources": [
+        "selah.reader.chapter-location"
+      ]
+    },
+    {
+      "id": "selah.reader.chapter-bookmarks",
+      "title": "Selah reader chapter-bookmarks",
+      "resources": [
+        "selah.reader.chapter-bookmarks"
       ]
     }
   ],
@@ -555,8 +583,8 @@
     {
       "id": "selah-reader-zoom-chapter-transition-20261021",
       "summary": "Preserve visible verse during zoom; start new chapters at verse 1; restore per-chapter bookmarks; show chapter transition and current location.",
-      "owner": "Codex",
-      "status": "in_progress",
+      "owner": "mac",
+      "status": "planned",
       "claimVersion": 1,
       "scopes": [
         "selah.reader.zoom-anchor",
@@ -581,9 +609,10 @@
       "evidence": [
         "Source implementation keeps the first visible verse at its prior viewport offset when reader font size changes; publishes the visible book/chapter heading; applies directional page-entry motion after chapter selection resolves and supports swipes in both compact and focus readers.",
         "Per-chapter bookmarks are stored in chapterReadingPositions; unseen chapters receive verseAnchor 1 and scrollRatio 0; chapter selection saves the outgoing chapter before loading and restores a saved incoming position.",
-        "Focused source-based chapter navigation check passes: unvisited chapter opens at verse 1/top; returning to chapter 7 restores verse 18 and its offset; chapter bookmark maps converge in SelahData.merge."
+        "Focused source-based chapter navigation check passes: unvisited chapter opens at verse 1/top; returning to chapter 7 restores verse 18 and its offset; chapter bookmark maps converge in SelahData.merge.",
+        "Source integrated in e09861b and 8286b00. Historical implementation claim closed for editing; device verification remains pending."
       ],
-      "nextAction": "Reconcile source changes with PR #359, run reader and parity checks, then build/install iOS after storage preflight and verify the chapter bookmark flow on a fresh usable device session.",
+      "nextAction": "Verify chapter bookmark restoration and zoom on a fresh usable iPhone session; source is integrated in main.",
       "feedback": [],
       "handoffs": []
     }
