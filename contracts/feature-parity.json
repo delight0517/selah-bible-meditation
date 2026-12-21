@@ -1933,7 +1933,8 @@
         "SHARED_APP_BUILD.json",
         "mobile/www/",
         "mobile/ios/App/App.xcodeproj/project.pbxproj",
-        "scripts/test-ios-analytics-privacy.cjs"
+        "scripts/test-ios-analytics-privacy.cjs",
+        "fil/analytics.js"
       ],
       "platforms": {
         "web": {
@@ -2004,6 +2005,95 @@
           "owner": "Selah ios",
           "state": "pending",
           "evidence": "Shared client source updated; server and platform runtime verification pending."
+        }
+      }
+    },
+    {
+      "id": "SELAH-SIGNED-SERVICE-ENDPOINTS",
+      "revision": 1,
+      "title": "서명된 원격 서비스 주소 설정",
+      "acceptance": [
+        "클라이언트는 검증된 서명 설정만 적용한다.",
+        "설정 검증 실패 시 기존 안전한 주소를 유지한다."
+      ],
+      "paths": [
+        "assets/service-endpoints.js",
+        "remote-config/selah-service-config.json",
+        "scripts/sign-service-config.mjs",
+        "scripts/test-service-endpoints.mjs",
+        "mobile/www/assets/service-endpoints.js"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "c3d969e",
+          "build": "Shared web source",
+          "evidence": "Signed configuration source and scripts/test-service-endpoints.mjs; live deployment unverified."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "pending",
+          "evidence": "Hosted reader uses shared source; installed runtime unverified."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "pending",
+          "evidence": "Native host integration and runtime unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "mobile/www/assets/service-endpoints.js",
+          "build": "1.0.55+147 shared source",
+          "evidence": "Generated shared bundle checked; runtime unverified."
+        }
+      }
+    },
+    {
+      "id": "SELAH-NATIVE-APP-ICONS",
+      "revision": 1,
+      "title": "Selah 네이티브 앱 아이콘",
+      "acceptance": [
+        "macOS와 iOS 앱에 각 플랫폼의 Selah 아이콘이 포함된다."
+      ],
+      "paths": [
+        "macos/Resources/AppIcon.icns",
+        "mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
+        "macos/Selah-Info.plist",
+        "macos/SelahMac.xcodeproj/project.pbxproj",
+        "macos/project.yml"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "not_applicable",
+          "reason": "Native application icon only.",
+          "evidence": "Native application icon only."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "not_applicable",
+          "reason": "This change covers macOS and iOS icon assets only.",
+          "evidence": "This change covers macOS and iOS icon assets only."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "24be56e",
+          "build": "Native icon source",
+          "evidence": "Icon resource and Xcode project references added; installed icon unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "24be56e",
+          "build": "iOS asset catalog source",
+          "evidence": "Icon asset added; installed icon appearance unverified."
         }
       }
     }
