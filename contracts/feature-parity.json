@@ -1799,6 +1799,303 @@
         }
       },
       "workItem": "selah-camera-gesture-controls-20261020"
+    },
+    {
+      "id": "SELAH-READER-VERSE-ANCHOR-CHAPTER-TURN",
+      "revision": 2,
+      "title": "확대 위치 보존·장 진입 절 위치·장별 책갈피와 전환 표시",
+      "acceptance": [
+        "글자 크기를 바꾸면 변경 전 화면에 보이던 첫 구절이 같은 화면 위치에 남는다.",
+        "새 장으로 이동하면 1절의 맨 위에서 시작한다.",
+        "다른 장으로 이동하기 전 현재 장의 읽던 구절과 위치를 저장하고, 되돌아오면 해당 장의 저장된 위치를 복원한다.",
+        "모바일에서 본문을 좌우로 스와이프하면 다음 또는 이전 장으로 이동하고 방향을 알아볼 수 있는 짧은 페이지 전환이 표시된다.",
+        "집중 읽기 화면에 현재 책과 장 제목이 본문과 함께 항상 표시된다.",
+        "화면 전환 모션 감소 설정을 쓰는 사람에게는 눈에 띄는 페이지 애니메이션을 강요하지 않는다."
+      ],
+      "paths": [
+        "index.html",
+        "styles/reader-controls.css",
+        "mobile/www/index.html",
+        "mobile/www/styles/reader-controls.css",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "scripts/test-reader-startup.cjs",
+        "scripts/test-reader-chapter-bookmarks.cjs"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "codex/selah-reader-zoom-chapter-transition-20261021",
+          "build": "Source only; deployment not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. Hosted deployment remains pending."
+        },
+        "windows": {
+          "owner": "Platform contract",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "Shared hosted reader used by Windows shell",
+          "build": "Source only; hosted deployment not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. Hosted deployment remains pending."
+        },
+        "macos": {
+          "owner": "Platform contract",
+          "state": "not_applicable",
+          "appliedRevision": 2,
+          "reason": "This request concerns the shared iOS/web Scripture reader; no macOS app source changed.",
+          "evidence": "This request concerns the shared iOS/web Scripture reader; no macOS app source changed."
+        },
+        "ios": {
+          "owner": "Selah iOS reader",
+          "state": "implemented",
+          "appliedRevision": 2,
+          "source": "Shared reader and generated Capacitor mobile/www bundle",
+          "build": "Generated source only; native build/install and physical iPhone runtime not performed.",
+          "evidence": "Shared source now preserves the visible verse during zoom, starts unvisited chapters at verse 1, saves per-chapter reading positions for return navigation, displays the current book/chapter and gives chapter changes directional motion. iOS generated bundle is in the branch; native build/install and physical runtime remain pending."
+        }
+      }
+    },
+    {
+      "id": "selah-community-3d-github-auth",
+      "revision": 9,
+      "title": "Selah 3D Low-Poly Medieval Village (Three.js) + 2D UI & 2D Characters + Desktop Expedition 2D + BlueCloud Sync",
+      "acceptance": [
+        "누구나 GitHub OAuth를 통해 BlueCloud에 로그인 및 자동 가입할 수 있다.",
+        "셀라 앱 안에 말씀 묵상, 내 공간, 3D 커뮤니티 전환 뷰가 제공된다.",
+        "3D 커뮤니티 및 내 공간은 Three.js 기반 로우 폴리 중세 마을(3D 공간)과 2D UI·2D 빌보드 캐릭터로 동작하며, WebGL 미지원 시 2D 캔버스 3D로 자동 폴백한다.",
+        "커뮤니티 초대 링크 생성 및 BlueCloud 친구 초대가 앱과 웹(community.html) 모두에서 동작한다.",
+        "내 공간과 3D 커뮤니티에서 Detox 앱을 삭제(uninstall)하지 않고 버틴 기간이 표시된다.",
+        "유튜브 차단, 다른 브라우저 사용 안 함 등 차단 단계를 설정할수록 내 3D 공간의 밭과 나무가 자란다.",
+        "사용자가 자신의 닉네임과 프로필 사진(프사)을 설정하고 3D 공간에 표시할 수 있다.",
+        "3D 공간 안의 게시판에 기도제목과 메모를 벽에 붙이듯이 작성하고 다른 이들이 볼 수 있다.",
+        "3D 광장에 모여서 실시간으로 함께 대화하고 나눌 수 있다.",
+        "데스크톱 원정대 2D 미니게임에서 전사를 기르고, 앱 사용·건강 지표에 따라 스탯 유리함과 새로운 족속이 해금된다."
+      ],
+      "paths": [
+        "index.html",
+        "community.html",
+        "styles/selah-community-3d.css",
+        "assets/vendor/three.min.js",
+        "assets/selah-medieval-village-3d.js",
+        "assets/selah-community-3d.js",
+        "assets/selah-expedition-2d.js",
+        "SHARED_APP_BUILD.json",
+        "mobile/scripts/copy-web.mjs",
+        "mobile/www/",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "scripts/test-community-3d.cjs"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web community & auth",
+          "state": "implemented",
+          "appliedRevision": 9,
+          "source": "main local commit candidate (index.html, community.html, assets/vendor/three.min.js, assets/selah-medieval-village-3d.js, assets/selah-community-3d.js, assets/selah-expedition-2d.js, styles/selah-community-3d.css)",
+          "build": "Source verified locally via scripts/test-community-3d.cjs; hosted Pages deployment pending push.",
+          "evidence": "Three.js low-poly medieval village 3D space with 2D HUD & 2D billboard character sprites, Desktop Expedition 2D mini-game, live plaza chat, 3D Prayer/Memo Wall board, Detox endurance & garden growth, profile customization, and GitHub BlueCloud login verified."
+        },
+        "windows": {
+          "owner": "Platform contract",
+          "state": "implemented",
+          "appliedRevision": 9,
+          "source": "Shared hosted web source used by Windows shell",
+          "build": "Source only; hosted deployment pending push.",
+          "evidence": "Windows shell loads the canonical hosted source including Three.js low-poly medieval village 3D space + 2D UI & 2D character sprites, Desktop Expedition 2D mini-game, live plaza chat, 3D Prayer/Memo Wall, profile customization, Detox endurance & growing 3D garden, and GitHub BlueCloud login."
+        },
+        "macos": {
+          "owner": "Platform contract",
+          "state": "not_applicable",
+          "appliedRevision": 9,
+          "reason": "This slice targets the shared web/Capacitor Selah experience and standalone community.html; the native macOS Focus Fence integration lives in 4vpnBlocker/VeliMac.",
+          "evidence": "No macos/ native Swift files were modified in this slice."
+        },
+        "ios": {
+          "owner": "Selah iOS bundle",
+          "state": "implemented",
+          "appliedRevision": 9,
+          "source": "Generated Capacitor mobile/www bundle from shared source",
+          "build": "Generated mobile/www bundle and project.pbxproj bumped to 1.0.48 (139); Xcode archive/device install pending.",
+          "evidence": "npm/node copy-web sync and check-platform-source verified identical shared bundle in mobile/www."
+        }
+      }
+    },
+    {
+      "id": "SELAH-IOS-PRIVATE-ANALYTICS",
+      "revision": 1,
+      "title": "iOS 자동 방문 및 기능 분석 전송 차단",
+      "acceptance": [
+        "iOS는 방문 식별자와 기능·실험 이벤트를 자동 생성하거나 전송하지 않는다.",
+        "iOS 계정 연결은 가입 지역과 기기 분류 분석 헤더를 보내지 않는다.",
+        "웹과 데스크톱의 기존 분석 동작은 유지한다."
+      ],
+      "paths": [
+        "index.html",
+        "SHARED_APP_BUILD.json",
+        "mobile/www/",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "scripts/test-ios-analytics-privacy.cjs",
+        "fil/analytics.js"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Shared web source",
+          "state": "not_applicable",
+          "appliedRevision": 1,
+          "reason": "iOS-only privacy behavior; existing platform analytics retained.",
+          "evidence": "iOS platform guard in shared source"
+        },
+        "windows": {
+          "owner": "Shared web source",
+          "state": "not_applicable",
+          "appliedRevision": 1,
+          "reason": "iOS-only privacy behavior; existing platform analytics retained.",
+          "evidence": "iOS platform guard in shared source"
+        },
+        "macos": {
+          "owner": "Shared web source",
+          "state": "not_applicable",
+          "appliedRevision": 1,
+          "reason": "iOS-only privacy behavior; existing platform analytics retained.",
+          "evidence": "iOS platform guard in shared source"
+        },
+        "ios": {
+          "owner": "Selah iOS bundle",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "index.html and generated mobile/www",
+          "build": "1.0.54+146 source only, native build pending",
+          "evidence": "scripts/test-ios-analytics-privacy.cjs"
+        }
+      }
+    },
+    {
+      "id": "SELAH-BLUECLOUD-ACCOUNT-DELETION",
+      "revision": 1,
+      "title": "BlueCloud 계정 삭제 및 인증 재확인",
+      "acceptance": [
+        "현재 자격 증명과 명시적 확인 후에만 삭제를 요청한다.",
+        "서버가 삭제를 확인한 뒤 해당 계정의 로컬 기록만 제거한다.",
+        "서버 저장 내구성과 다른 계정 보호를 검증한다."
+      ],
+      "paths": [
+        "scripts/selah-account-deletion.js",
+        "scripts/test-account-deletion.cjs",
+        "mobile/scripts/copy-web.mjs",
+        "mobile/www/",
+        "SHARED_APP_BUILD.json",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "windows": {
+          "owner": "Selah windows",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "macos": {
+          "owner": "Selah macos",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        },
+        "ios": {
+          "owner": "Selah ios",
+          "state": "pending",
+          "evidence": "Shared client source updated; server and platform runtime verification pending."
+        }
+      }
+    },
+    {
+      "id": "SELAH-SIGNED-SERVICE-ENDPOINTS",
+      "revision": 1,
+      "title": "서명된 원격 서비스 주소 설정",
+      "acceptance": [
+        "클라이언트는 검증된 서명 설정만 적용한다.",
+        "설정 검증 실패 시 기존 안전한 주소를 유지한다."
+      ],
+      "paths": [
+        "assets/service-endpoints.js",
+        "remote-config/selah-service-config.json",
+        "scripts/sign-service-config.mjs",
+        "scripts/test-service-endpoints.mjs",
+        "mobile/www/assets/service-endpoints.js"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "c3d969e",
+          "build": "Shared web source",
+          "evidence": "Signed configuration source and scripts/test-service-endpoints.mjs; live deployment unverified."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "pending",
+          "evidence": "Hosted reader uses shared source; installed runtime unverified."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "pending",
+          "evidence": "Native host integration and runtime unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "mobile/www/assets/service-endpoints.js",
+          "build": "1.0.55+147 shared source",
+          "evidence": "Generated shared bundle checked; runtime unverified."
+        }
+      }
+    },
+    {
+      "id": "SELAH-NATIVE-APP-ICONS",
+      "revision": 1,
+      "title": "Selah 네이티브 앱 아이콘",
+      "acceptance": [
+        "macOS와 iOS 앱에 각 플랫폼의 Selah 아이콘이 포함된다."
+      ],
+      "paths": [
+        "macos/Resources/AppIcon.icns",
+        "mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
+        "macos/Selah-Info.plist",
+        "macos/SelahMac.xcodeproj/project.pbxproj",
+        "macos/project.yml"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "not_applicable",
+          "reason": "Native application icon only.",
+          "evidence": "Native application icon only."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "not_applicable",
+          "reason": "This change covers macOS and iOS icon assets only.",
+          "evidence": "This change covers macOS and iOS icon assets only."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "24be56e",
+          "build": "Native icon source",
+          "evidence": "Icon resource and Xcode project references added; installed icon unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "24be56e",
+          "build": "iOS asset catalog source",
+          "evidence": "Icon asset added; installed icon appearance unverified."
+        }
+      }
     }
   ]
 }

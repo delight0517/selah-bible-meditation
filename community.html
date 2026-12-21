@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Selah · 3D 커뮤니티 &amp; 내 공간</title>
+  <meta name="description" content="셀라 성경 묵상 3D 커뮤니티 광장과 내 공간 — GitHub 및 BlueCloud 로그인으로 누구나 참여하고 친구를 초대할 수 있어요.">
+  <link rel="icon" href="./assets/selah-app.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/semantic-theme.css?v=5">
+  <link rel="stylesheet" href="./styles/selah-community-3d.css?v=1">
+  <style>
+    :root {
+      --paper: #f5f2eb;
+      --card: #fffefa;
+      --ink: #20251f;
+      --muted: #6a6d65;
+      --line: #e4dfd2;
+      --accent: #344c3a;
+      --accent-text: #344c3a;
+      --ui-font: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+      --type-small: 14px;
+      --type-caption: 12.5px;
+      --type-lead: 18px;
+      --type-heading: 22px;
+    }
+    [data-theme="dark"] {
+      --paper: #151916;
+      --card: #1d231f;
+      --ink: #eef2ec;
+      --muted: #a6b0a3;
+      --line: #2f3831;
+      --accent: #4d7257;
+      --accent-text: #8cc49b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--ui-font);
+      min-height: 100dvh;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand img { width: 28px; height: 28px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      background: var(--accent);
+      color: #fff;
+      font: 600 13.5px/1.2 var(--ui-font);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn.secondary {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent-text);
+      border: 1px solid var(--line);
+    }
+    .btn.ghost {
+      background: transparent;
+      color: var(--accent-text);
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(16, 21, 15, 0.72);
+    }
+    .dialog {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      width: min(430px, 100%);
+      max-height: 90dvh;
+      overflow: auto;
+    }
+    .dialog h2 { margin: 0 0 8px; font-size: var(--type-heading); }
+    .dialog label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+    .dialog input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+    }
+    .note { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #20251f;
+      color: #fff;
+      font-size: 13.5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a class="brand" href="./index.html">
+        <img src="./assets/selah-app.svg" alt="">
+        <span>Selah · 3D 커뮤니티</span>
+      </a>
+      <div class="top-actions">
+        <a class="btn secondary" href="./index.html">📖 말씀 묵상 앱으로</a>
+        <button class="btn secondary" id="accountBtn" type="button">BlueCloud 연결</button>
+      </div>
+    </header>
+
+    <nav class="selah-mode-bar" aria-label="셀라 3D 공간 전환">
+      <div class="selah-mode-tabs" role="tablist">
+        <button class="selah-mode-tab" type="button" role="tab" id="tabCommunity" aria-selected="true">🏕️ 3D 커뮤니티 광장</button>
+        <button class="selah-mode-tab" type="button" role="tab" id="tabMySpace" aria-selected="false">🌿 내 공간</button>
+      </div>
+      <span class="note" id="webSyncStatus">누구나 GitHub로 BlueCloud 로그인 후 참여할 수 있어요</span>
+    </nav>
+
+    <section id="communityStageMount"></section>
+  </main>
+
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="dialog">
+      <h2 id="authModalTitle">BlueCloud 계정</h2>
+      <p class="note">누구나 GitHub 또는 BlueCloud 계정으로 로그인해 3D 커뮤니티와 내 공간을 이용할 수 있어요.</p>
+      <div id="authForm">
+        <label for="authUser">사용자 이름 또는 이메일</label>
+        <input id="authUser" autocomplete="username" placeholder="BlueCloud 사용자 이름">
+        <label for="authPassword">비밀번호</label>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="비밀번호">
+        <p class="note" id="authError" role="status"></p>
+        <button class="btn" id="authSubmit" type="button" style="width:100%;margin-top:8px">로그인</button>
+        <button class="btn ghost" id="authSwitch" type="button" style="width:100%;margin-top:4px">BlueCloud 계정 만들기</button>
+        <button class="selah-github-btn" id="githubLoginButton" type="button">GitHub로 BlueCloud 로그인</button>
+      </div>
+      <div id="signedInPanel" hidden>
+        <p><strong id="signedInName"></strong></p>
+        <button class="btn secondary" id="refreshBtn" type="button" style="width:100%">커뮤니티 새로고침</button>
+        <button class="btn ghost" id="signOutBtn" type="button" style="width:100%;margin-top:6px">로그아웃</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:14px">
+        <button class="btn secondary" id="closeAuthModal" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="./assets/selah-expedition-2d.js?v=1"></script>
+  <script src="./assets/vendor/three.min.js"></script>
+  <script src="./assets/selah-medieval-village-3d.js?v=1"></script>
+  <script src="./assets/selah-community-3d.js?v=1"></script>
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const tokenKey = 'selah.bluecloud.token';
+      const defaultServer = 'https://brainwire-f2gf.onrender.com';
+      const apiBase = (localStorage.getItem('selah.bluecloud.server') || defaultServer).replace(/\/$/, '');
+      const localDbKey = 'selah.v1';
+
+      if (localStorage.getItem('selah.theme') === 'dark' ||
+          (!localStorage.getItem('selah.theme') && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+
+      const hashParams = new URLSearchParams(location.hash.startsWith('#') ? location.hash.slice(1) : '');
+      const hashToken = hashParams.get('selahAuthToken');
+      const hashError = hashParams.get('selahAuthError');
+      if (hashToken) {
+        localStorage.setItem(tokenKey, hashToken);
+        history.replaceState(null, '', location.pathname + location.search);
+      } else if (hashError) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+
+      let token = localStorage.getItem(tokenKey) || '';
+      let username = '';
+      let nickname = localStorage.getItem('selah.profile.nickname') || '';
+      let avatar = localStorage.getItem('selah.profile.avatar') || '';
+      let communities = [];
+      let activeCommunityCode = '';
+      let friends = [];
+      let latestInviteUrl = '';
+      let detoxEndurance = JSON.parse(localStorage.getItem('selah.detoxEndurance.v1') || '{"active":false,"startedAt":null,"days":0,"hours":0,"minutes":0,"elapsedMs":0,"source":"none","resetCount":0,"bestDurationMs":0}');
+      let memberEnduranceMap = {};
+      let wallNotes = JSON.parse(localStorage.getItem('selah.prayerWall.v1') || '[]');
+      let chatMessages = JSON.parse(localStorage.getItem('selah.plazaChat.v1') || '[]');
+      let onlineMembers = [];
+      let linkedApps = [];
+      let signup = false;
+      let signupStartedAt = 0;
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+      }
+
+      async function request(path, options = {}) {
+        const headers = { 'content-type': 'application/json', 'x-cloud-app': 'selah', ...(options.headers || {}) };
+        if (token && !headers.authorization) headers.authorization = 'Bearer ' + token;
+        const res = await fetch(apiBase + '/api' + path, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.message || data.error || '요청에 실패했어요.');
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function readLocalStats() {
+        try {
+          const db = JSON.parse(localStorage.getItem(localDbKey) || '{}');
+          return {
+            attendanceCount: Array.isArray(db.attendanceDays) ? db.attendanceDays.length : 0,
+            reflectionCount: Array.isArray(db.reflections) ? db.reflections.length : 0
+          };
+        } catch {
+          return { attendanceCount: 0, reflectionCount: 0 };
+        }
+      }
+
+      function parseInvite(raw) {
+        try {
+          const u = new URL(raw.trim());
+          return {
+            code: (u.searchParams.get('selahCommunity') || '').trim(),
+            invite: (u.searchParams.get('selahInvite') || '').trim()
+          };
+        } catch {
+          const [code, invite] = String(raw || '').trim().split(':');
+          return { code: (code || '').trim(), invite: (invite || '').trim() };
+        }
+      }
+
+      function syncWidget() {
+        const stats = readLocalStats();
+        app3d.setState({
+          token,
+          username,
+          nickname,
+          avatar,
+          communities,
+          activeCommunityCode,
+          friends,
+          attendanceCount: stats.attendanceCount,
+          reflectionCount: stats.reflectionCount,
+          latestInviteUrl,
+          wallNotes,
+          chatMessages,
+          onlineMembers,
+          linkedApps,
+          detoxEndurance,
+          memberEnduranceMap
+        });
+        $('accountBtn').textContent = token && username ? '@' + username : 'BlueCloud 연결';
+        $('webSyncStatus').textContent = token && username
+          ? `@${username} 연결됨 · 커뮤니티 ${communities.length}개`
+          : '누구나 GitHub로 BlueCloud 로그인 후 참여할 수 있어요';
+        $('authForm').hidden = !!token;
+        $('signedInPanel').hidden = !token;
+        $('signedInName').textContent = username ? `로그인: @${username}` : '';
+      }
+
+      async function loadData(openCode = '') {
+        if (!token) {
+          username = '';
+          communities = [];
+          friends = [];
+          syncWidget();
+          return;
+        }
+        try {
+          const me = await request('/auth/me');
+          username = me.username;
+          nickname = me.nickname || localStorage.getItem('selah.profile.nickname') || '';
+          avatar = me.avatar || localStorage.getItem('selah.profile.avatar') || '';
+          linkedApps = Array.isArray(me.linkedApps) ? me.linkedApps : [];
+          const [commRes, friendRes, detoxRes] = await Promise.all([
+            request('/selah-communities'),
+            request('/friends').catch(() => ({ following: [] })),
+            (window.SelahCommunity3D?.loadDetoxWithFallback ? window.SelahCommunity3D.loadDetoxWithFallback(request, detoxEndurance) : request('/detox-endurance')).catch(() => null)
+          ]);
+          communities = commRes.communities || [];
+          friends = friendRes.following || [];
+          if (detoxRes) {
+            detoxEndurance = detoxRes;
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxRes));
+          }
+          const names = [...new Set(communities.flatMap((g) => (g.members || []).map((m) => m.username)).filter(Boolean))].slice(0, 50);
+          if (names.length) {
+            const batch = await request('/detox-endurance/batch?usernames=' + encodeURIComponent(names.join(','))).catch(() => null);
+            memberEnduranceMap = batch?.entries || {};
+          }
+          const wallRes = await request('/prayer-wall?communityCode=' + encodeURIComponent(activeCommunityCode || '')).catch(() => null);
+          if (wallRes?.notes) wallNotes = wallRes.notes;
+          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(activeCommunityCode || '')).catch(() => null);
+          if (chatRes?.messages) chatMessages = chatRes.messages;
+          if (chatRes?.onlineMembers) onlineMembers = chatRes.onlineMembers;
+          if (openCode && communities.some((c) => c.code === openCode)) {
+            activeCommunityCode = openCode;
+          } else if (!activeCommunityCode || !communities.some((c) => c.code === activeCommunityCode)) {
+            activeCommunityCode = communities[0]?.code || '';
+          }
+          syncWidget();
+        } catch (err) {
+          if (err.status === 401) {
+            token = '';
+            localStorage.removeItem(tokenKey);
+          }
+          syncWidget();
+        }
+      }
+
+      async function copyOrShare(url, title = 'Selah 3D 커뮤니티 초대') {
+        if (!url) return;
+        try {
+          if (navigator.share) await navigator.share({ title, url });
+          else {
+            await navigator.clipboard.writeText(url);
+            toast('초대 링크를 복사했어요.');
+          }
+        } catch {
+          toast('링크: ' + url);
+        }
+      }
+
+      function startGithubLogin() {
+        const returnTo = location.origin && location.protocol.startsWith('http')
+          ? location.origin + location.pathname + location.search
+          : 'https://delight0517.github.io/selah-bible-meditation/community.html';
+        location.href = apiBase + '/api/auth/github?return_to=' + encodeURIComponent(returnTo) + '&app_id=selah';
+      }
+
+      const app3d = window.SelahCommunity3D.create($('communityStageMount'), {
+        onOpenAuth() { $('authModal').style.display = 'flex'; },
+        onGithubLogin: startGithubLogin,
+        onOpenReadingMode() { location.href = './index.html'; },
+        onRefresh() { loadData(activeCommunityCode); },
+        async onSaveProfile({ nickname: nextNick, avatarDataUrl } = {}) {
+          if (nextNick !== undefined) {
+            nickname = String(nextNick).trim().slice(0, 32);
+            localStorage.setItem('selah.profile.nickname', nickname);
+            if (token) {
+              try { await request('/account/nickname', { method: 'POST', body: JSON.stringify({ nickname }) }); }
+              catch (e) { toast(e.message); }
+            }
+            toast('닉네임을 저장했어요.');
+          }
+          if (avatarDataUrl) {
+            avatar = avatarDataUrl;
+            localStorage.setItem('selah.profile.avatar', avatar);
+            if (token) {
+              try { await request('/account/avatar', { method: 'POST', body: JSON.stringify({ avatar }) }); }
+              catch (e) { toast(e.message); }
+            }
+            toast('프로필 사진을 저장했어요.');
+          }
+          syncWidget();
+        },
+        async onStartDetoxEndurance() {
+          if (!token) {
+            if (!detoxEndurance.active) detoxEndurance = { ...detoxEndurance, active: true, startedAt: new Date().toISOString(), source: 'manual' };
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            toast('이 기기에서 Detox 버티기 기록을 시작했어요.');
+            return;
+          }
+          try {
+            detoxEndurance = window.SelahCommunity3D?.mutateDetoxWithFallback
+              ? await window.SelahCommunity3D.mutateDetoxWithFallback(request, 'start', {}, detoxEndurance)
+              : await request('/detox-endurance/start', { method: 'POST', body: JSON.stringify({}) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            toast('Detox 버티기 상태를 동기화했어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onResetDetoxEndurance(opts = {}) {
+          const isUninstall = Boolean(opts?.uninstalled);
+          if (!confirm(isUninstall ? 'Detox 앱이 삭제(Uninstall)된 상태로 기록할까요?' : 'Detox 앱 재설치/초기화로 버티기 기록을 새로 시작할까요?')) return;
+          if (!token) {
+            const prevMs = detoxEndurance.startedAt ? Math.max(0, Date.now() - Date.parse(detoxEndurance.startedAt)) : 0;
+            detoxEndurance = { active: !isUninstall, uninstalled: isUninstall, uninstalledAt: isUninstall ? new Date().toISOString() : null, startedAt: isUninstall ? null : new Date().toISOString(), days: 0, hours: 0, minutes: 0, elapsedMs: 0, source: isUninstall ? 'none' : 'manual', resetCount: (detoxEndurance.resetCount || 0) + 1, bestDurationMs: Math.max(prevMs, detoxEndurance.bestDurationMs || 0) };
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            return;
+          }
+          try {
+            detoxEndurance = window.SelahCommunity3D?.mutateDetoxWithFallback
+              ? await window.SelahCommunity3D.mutateDetoxWithFallback(request, 'reset', { clear: Boolean(opts?.clear), uninstalled: isUninstall }, detoxEndurance)
+              : await request('/detox-endurance/reset', { method: 'POST', body: JSON.stringify({ clear: Boolean(opts?.clear), uninstalled: isUninstall }) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+            toast(isUninstall ? 'Detox 삭제(Uninstall)됨이 반영되었어요.' : '버티기 기록을 초기화하고 다시 시작했어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onToggleBlockStage(stageId, enabled) {
+          const nextStages = { ...(detoxEndurance.stages || {}), [stageId]: enabled };
+          detoxEndurance = { ...detoxEndurance, stages: nextStages };
+          localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+          syncWidget();
+          if (!token) return;
+          try {
+            detoxEndurance = window.SelahCommunity3D?.mutateDetoxWithFallback
+              ? await window.SelahCommunity3D.mutateDetoxWithFallback(request, 'stages', { stages: nextStages }, detoxEndurance)
+              : await request('/detox-endurance/stages', { method: 'PUT', body: JSON.stringify({ stages: nextStages }) });
+            localStorage.setItem('selah.detoxEndurance.v1', JSON.stringify(detoxEndurance));
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
+        onSelectCommunity(code) { activeCommunityCode = code; syncWidget(); loadData(code); },
+        async onPostWallNote({ text, category, color, communityCode } = {}) {
+          if (!text) return;
+          if (!token) {
+            const localNote = { id: 'local-' + crypto.randomUUID(), communityCode: communityCode || '', username: 'guest', nickname: nickname || '나', avatar: avatar || null, category: category || '기도제목', color: color || '#fff3b0', text, amenCount: 0, myAmen: false, isMine: true, createdAt: new Date().toISOString() };
+            wallNotes = [localNote, ...wallNotes].slice(0, 40);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            toast('게시판에 메모를 붙였어요.');
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall', { method: 'POST', body: JSON.stringify({ text, category, color, communityCode }) });
+            wallNotes = [res.note, ...wallNotes];
+            syncWidget();
+            toast('3D 게시판에 메모를 붙였어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onAmenWallNote(noteId, communityCode) {
+          if (!token) {
+            wallNotes = wallNotes.map((n) => n.id === noteId ? { ...n, myAmen: !n.myAmen, amenCount: (n.amenCount || 0) + (n.myAmen ? -1 : 1) } : n);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall/' + encodeURIComponent(noteId) + '/amen', { method: 'POST', body: JSON.stringify({ communityCode }) });
+            wallNotes = wallNotes.map((n) => n.id === noteId ? res.note : n);
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
+        async onReplyWallNote(noteId, text, communityCode) {
+          if (!text) return;
+          if (!token) {
+            const localReply = { id: 'local-r-' + crypto.randomUUID(), username: 'guest', nickname: nickname || '나', text, createdAt: new Date().toISOString() };
+            wallNotes = wallNotes.map((n) => n.id === noteId ? { ...n, replies: [...(n.replies || []), localReply].slice(-20) } : n);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/prayer-wall/' + encodeURIComponent(noteId) + '/reply', { method: 'POST', body: JSON.stringify({ text, communityCode }) });
+            wallNotes = wallNotes.map((n) => n.id === noteId ? res.note : n);
+            syncWidget();
+          } catch (e) { toast(e.message); }
+        },
+        async onDeleteWallNote(noteId, communityCode) {
+          if (!token) {
+            wallNotes = wallNotes.filter((n) => n.id !== noteId);
+            localStorage.setItem('selah.prayerWall.v1', JSON.stringify(wallNotes));
+            syncWidget();
+            return;
+          }
+          try {
+            await request('/prayer-wall/' + encodeURIComponent(noteId) + '?communityCode=' + encodeURIComponent(communityCode || ''), { method: 'DELETE' });
+            wallNotes = wallNotes.filter((n) => n.id !== noteId);
+            syncWidget();
+            toast('메모를 내렸어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onSendPlazaMessage({ text, kind, communityCode } = {}) {
+          if (!text) return;
+          if (!token) {
+            const localMsg = { id: 'local-' + crypto.randomUUID(), username: 'guest', nickname: nickname || '나', text, kind: kind || 'chat', createdAt: new Date().toISOString() };
+            chatMessages = [...chatMessages, localMsg].slice(-40);
+            localStorage.setItem('selah.plazaChat.v1', JSON.stringify(chatMessages));
+            syncWidget();
+            return;
+          }
+          try {
+            const res = await request('/plaza-chat/message', { method: 'POST', body: JSON.stringify({ text, kind: kind || 'chat', communityCode }) });
+            chatMessages = res.messages || chatMessages;
+            onlineMembers = res.onlineMembers || onlineMembers;
+            syncWidget();
+          } catch (e) { if (kind !== 'emote') toast(e.message); }
+        },
+        onModeChange(m) {
+          $('tabCommunity').setAttribute('aria-selected', String(m === 'community'));
+          $('tabMySpace').setAttribute('aria-selected', String(m === 'my-space'));
+        },
+        async onCreateCommunity(name) {
+          try {
+            const res = await request('/selah-communities', { method: 'POST', body: JSON.stringify({ name }) });
+            await loadData(res.community.code);
+            toast('커뮤니티를 만들었어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onJoinCommunity(raw) {
+          const { code, invite } = parseInvite(raw);
+          if (!code || !invite) { toast('올바른 초대 링크나 코드:토큰을 입력해 주세요.'); return; }
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/join', { method: 'POST', body: JSON.stringify({ invite }) });
+            await loadData(code.toUpperCase());
+            toast('커뮤니티에 참여했어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onCreateInvite(code) {
+          try {
+            const data = await request('/selah-communities/' + encodeURIComponent(code) + '/invites', { method: 'POST', body: JSON.stringify({}) });
+            const url = new URL(location.pathname, location.origin && location.protocol.startsWith('http') ? location.origin : 'https://delight0517.github.io');
+            url.searchParams.set('selahCommunity', code);
+            url.searchParams.set('selahInvite', data.invite);
+            latestInviteUrl = url.href;
+            syncWidget();
+            toast('초대 링크가 생성됐어요.');
+          } catch (e) { toast(e.message); }
+        },
+        onShareInvite(url) { copyOrShare(url); },
+        onCopyUrl(url) { copyOrShare(url, 'Selah 친구 초대'); },
+        async onInviteFriend(friendName, code) {
+          if (!code) { toast('먼저 초대할 커뮤니티를 선택해 주세요.'); return; }
+          if (!latestInviteUrl) {
+            try {
+              const data = await request('/selah-communities/' + encodeURIComponent(code) + '/invites', { method: 'POST', body: JSON.stringify({}) });
+              const url = new URL(location.pathname, location.origin && location.protocol.startsWith('http') ? location.origin : 'https://delight0517.github.io');
+              url.searchParams.set('selahCommunity', code);
+              url.searchParams.set('selahInvite', data.invite);
+              latestInviteUrl = url.href;
+              syncWidget();
+            } catch (e) { toast(e.message); return; }
+          }
+          await copyOrShare(latestInviteUrl, `@${friendName}님, 셀라 3D 커뮤니티 초대`);
+        },
+        async onCreateDefaultPlan(code) {
+          const start = new Date();
+          start.setDate(start.getDate() + 1);
+          const fmt = (d) => d.toISOString().slice(0, 10);
+          const sessions = Array.from({ length: 28 }, (_, i) => {
+            const d = new Date(start);
+            d.setDate(d.getDate() + i);
+            return { id: 'matthew-' + (i + 1), date: fmt(d), ref: '마태복음 ' + (i + 1) + '장', prompt: '오늘 말씀에서 마음에 남은 구절을 나눠보세요.' };
+          });
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/plan', {
+              method: 'PUT',
+              body: JSON.stringify({ title: '마태복음 함께 읽기', startDate: fmt(start), cadence: 'daily', sessions })
+            });
+            await loadData(code);
+            toast('말씀 플랜을 시작했어요.');
+          } catch (e) { toast(e.message); }
+        },
+        onOpenPassage(sessionId) {
+          const m = String(sessionId || '').match(/^matthew-(\d+)$/);
+          const ch = m ? Number(m[1]) : 1;
+          location.href = `./index.html?selahBook=MAT&selahPassage=${ch}&homeAction=read`;
+        },
+        async onToggleProgress(code, sessionId, status) {
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/sessions/' + encodeURIComponent(sessionId) + '/progress', {
+              method: 'PATCH',
+              body: JSON.stringify({ status })
+            });
+            await loadData(code);
+          } catch (e) { toast(e.message); }
+        },
+        async onShareReflection(code, sessionId, text) {
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/sessions/' + encodeURIComponent(sessionId) + '/reflection', {
+              method: 'PUT',
+              body: JSON.stringify({ text })
+            });
+            await loadData(code);
+            app3d.showBubble(text.slice(0, 32), 4000);
+            toast('3D 광장에 묵상을 나눴어요.');
+          } catch (e) { toast(e.message); }
+        },
+        async onUnshareReflection(code, sessionId) {
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/sessions/' + encodeURIComponent(sessionId) + '/reflection', {
+              method: 'DELETE'
+            });
+            await loadData(code);
+            toast('나눔을 내렸어요.');
+          } catch (e) { toast(e.message); }
+        }
+      });
+
+      $('tabCommunity').onclick = () => app3d.setMode('community');
+      $('tabMySpace').onclick = () => app3d.setMode('my-space');
+      $('accountBtn').onclick = () => { $('authModal').style.display = 'flex'; };
+      $('closeAuthModal').onclick = () => { $('authModal').style.display = 'none'; };
+      $('authModal').onclick = (e) => { if (e.target === $('authModal')) $('authModal').style.display = 'none'; };
+      $('githubLoginButton').onclick = startGithubLogin;
+      $('authSwitch').onclick = () => {
+        signup = !signup;
+        if (signup) signupStartedAt = Date.now();
+        $('authSubmit').textContent = signup ? '계정 만들기' : '로그인';
+        $('authSwitch').textContent = signup ? '이미 계정이 있나요? 로그인' : 'BlueCloud 계정 만들기';
+        $('authError').textContent = '';
+      };
+      $('authSubmit').onclick = async () => {
+        const u = $('authUser').value.trim();
+        const p = $('authPassword').value;
+        $('authError').textContent = '';
+        if (!u || !p) { $('authError').textContent = '사용자 이름과 비밀번호를 입력해 주세요.'; return; }
+        try {
+          const data = await request('/auth/' + (signup ? 'signup' : 'login'), {
+            method: 'POST',
+            headers: { authorization: '' },
+            body: JSON.stringify(signup ? { username: u, password: p, honeypot: '', formShownAt: signupStartedAt } : { username: u, password: p })
+          });
+          token = data.token;
+          localStorage.setItem(tokenKey, token);
+          $('authModal').style.display = 'none';
+          await loadData();
+          toast('연결되었어요.');
+        } catch (err) {
+          $('authError').textContent = err.message;
+        }
+      };
+      $('refreshBtn').onclick = () => loadData(activeCommunityCode);
+      $('signOutBtn').onclick = () => {
+        token = '';
+        localStorage.removeItem(tokenKey);
+        $('authModal').style.display = 'none';
+        loadData();
+      };
+
+      const params = new URLSearchParams(location.search);
+      if (params.get('selahMode') === 'my-space') app3d.setMode('my-space');
+      if (hashError) toast(hashError);
+
+      loadData().then(async () => {
+        const code = params.get('selahCommunity');
+        const invite = params.get('selahInvite');
+        if (code && invite && token) {
+          try {
+            await request('/selah-communities/' + encodeURIComponent(code) + '/join', { method: 'POST', body: JSON.stringify({ invite }) });
+            await loadData(code.toUpperCase());
+            toast('초대받은 3D 커뮤니티에 참여했어요.');
+          } catch {}
+        }
+      });
+
+      let plazaPollCount = 0;
+      setInterval(async () => {
+        if (!token || document.hidden) return;
+        plazaPollCount++;
+        try {
+          const pos = app3d.getPosition();
+          const code = activeCommunityCode || '';
+          await request('/plaza-chat/presence', { method: 'POST', body: JSON.stringify({ communityCode: code, x: pos.x, z: pos.z }) });
+          const chatRes = await request('/plaza-chat?communityCode=' + encodeURIComponent(code));
+          if (chatRes?.messages) chatMessages = chatRes.messages;
+          if (chatRes?.onlineMembers) onlineMembers = chatRes.onlineMembers;
+          if (plazaPollCount % 2 === 0) {
+            const wallRes = await request('/prayer-wall?communityCode=' + encodeURIComponent(code)).catch(() => null);
+            if (wallRes?.notes) wallNotes = wallRes.notes;
+          }
+          syncWidget();
+        } catch {}
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>

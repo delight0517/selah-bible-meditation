@@ -107,3 +107,39 @@ body:not(.mobile-reading-focus) .verse-card .bible-library > summary span {
     color-scheme: light;
   }
 }
+
+/* Keep the current Scripture location visible while the reader is open. */
+#meditation .meditation-ref {
+  display: block;
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: clamp(1rem, 2.4vw, 1.3rem);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+
+#verseText.chapter-turn-next,\n#meditation .meditation-verse.chapter-turn-next {
+  animation: scripture-page-enter-next 240ms ease-out both;
+}
+
+#verseText.chapter-turn-previous,\n#meditation .meditation-verse.chapter-turn-previous {
+  animation: scripture-page-enter-previous 240ms ease-out both;
+}
+
+@keyframes scripture-page-enter-next {
+  from { opacity: .72; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scripture-page-enter-previous {
+  from { opacity: .72; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #meditation .meditation-verse.chapter-turn-next,
+  #verseText.chapter-turn-previous,\n#meditation .meditation-verse.chapter-turn-previous {
+    animation-duration: 1ms;
+  }
+}

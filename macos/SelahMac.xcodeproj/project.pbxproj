@@ -7,11 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11C0A8E10234A7BA0D0F701 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A11C0A8E10234A7BA0D0F702 /* AppIcon.icns */; };
 		1E4C20B23E5B2F69E086D70F /* SelahApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 248B8536C3A85CED91C6DA36 /* SelahApp.swift */; };
 		DA2E34CD112BD2E082D639E4 /* Resources in Resources */ = {isa = PBXBuildFile; fileRef = 4F41CFBD0162F3F317604804 /* Resources */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A11C0A8E10234A7BA0D0F702 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		248B8536C3A85CED91C6DA36 /* SelahApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelahApp.swift; sourceTree = "<group>"; };
 		4F41CFBD0162F3F317604804 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources; sourceTree = SOURCE_ROOT; };
 		DDA5AA756A72FB7060A820EA /* Selah.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Selah.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -21,6 +23,7 @@
 		64141401B08E0754AE68571E = {
 			isa = PBXGroup;
 			children = (
+				A11C0A8E10234A7BA0D0F702 /* AppIcon.icns */,
 				4F41CFBD0162F3F317604804 /* Resources */,
 				D0D1CC9947738E6860EE8FD7 /* Sources */,
 				919FF4D7363D33E76D5670D1 /* Products */,
@@ -99,6 +102,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A11C0A8E10234A7BA0D0F701 /* AppIcon.icns in Resources */,
 				DA2E34CD112BD2E082D639E4 /* Resources in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

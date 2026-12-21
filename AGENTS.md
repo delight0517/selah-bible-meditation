@@ -7,19 +7,28 @@ do not grant access to Selah.
 
 ## Before changing files
 
-1. Confirm the checkout with `git remote get-url origin` and confirm it is the
-   Selah repository above.
-2. Run `git status --short --branch`. Do not edit, reset, clean, or switch a
-   checkout that contains someone else's changes.
-3. Run `git fetch origin` before creating a task branch. Start each task branch
-   from the fetched `origin/main`, never from another task branch or an old
-   local `main`.
-4. Use one clean checkout for one task. Keep existing dirty checkouts intact;
-   do not use them as the starting point for unrelated work.
+1. Confirm the canonical checkout with `git remote get-url origin` and confirm
+   it is `delight0517/selah-bible-meditation`. `main` is the only integration
+   branch; do not create task branches or worktrees.
+2. Before editing, run `~/.codex/bin/app-integration-guard new-branch /Users/rogan/Documents/Codex/local-workspaces/selah-bible-meditation`
+   as the policy check. Its rejection is expected: continue on canonical `main` and
+   never bypass it with `git switch -c`, `git branch`, a clone, or another
+   worktree.
+3. Inspect `git status --short --branch`, exact diffs, active build/processes,
+   and `~/.codex/bin/agent-coord status`. Claim one exclusive lease for the
+   exact files before editing. Preserve unrelated dirty paths; when an owned
+   change overlaps unowned work, stop only that slice and record its owner and
+   next action.
+4. Work in one small, reviewable feature slice on `main`. For connected
+   features, update the producer, shared contract, and consumers in dependency
+   order, using one repository-local commit per accepted slice. Run the
+   narrowest relevant check, then verify
+   `~/.codex/bin/app-integration-guard check <canonical-repository>` before
+   beginning another slice.
 
-## Before pushing or opening a pull request
+## Before publishing `main`
 
-1. Fetch `origin` again and inspect both sides of the branch:
+1. Fetch `origin` and inspect the local integration branch against it:
 
    ```sh
    git rev-list --left-right --count HEAD...origin/main
@@ -27,14 +36,12 @@ do not grant access to Selah.
    git log --oneline HEAD..origin/main
    ```
 
-2. If `origin/main` has commits missing from the task branch, inspect changed
-   files and reconcile the branch before pushing. Never force-push, reset away
-   commits, or assume an earlier fetch is current. If the same file changed on
-   both sides and the correct result is not clear, stop and ask the owner.
-3. Push only the task branch and use a pull request into `main`. Do not push
-   feature work directly to `main`.
-4. After merge, fetch `main` and verify the merged commit and Pages deployment
-   separately. A successful push or merge alone is not proof of deployment.
+2. Reconcile `origin/main` changes before publishing. Never force-push or reset
+   away commits. If the same file changed on both sides and the correct result
+   is unclear, preserve both versions and record the exact conflict.
+3. Publish only after the requested review/release authorization. Verify the
+   remote commit and Pages deployment separately; a successful push alone is
+   not deployment proof.
 
 ## Shared feature ownership and release
 
@@ -57,10 +64,11 @@ Use the same feature ID/revision for requests and replies; do not duplicate jobs
 
 ## Checkout inventory
 
-Old task checkouts may remain for recovery. Their presence does not make them
-current. Always use a fresh task checkout from the latest `origin/main`; do not
-try to synchronize all historical worktrees automatically, because some have
-uncommitted user changes.
+Keep one canonical checkout on `main`. Retire old task checkouts only after
+their required changes are integrated or the user explicitly authorizes their
+discard, and after checking active processes and ownership. Do not create a
+replacement checkout or branch to work around dirty canonical files; use
+disjoint owned paths or preserve the conflicting slice in the task checkpoint.
 
 
 ## Safe macOS builds

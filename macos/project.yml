@@ -27,6 +27,8 @@ targets:
           - CFBundleURLName: Selah Reading
             CFBundleURLSchemes:
               - selah
+    resources:
+      - path: Resources/AppIcon.icns
     sources:
       - Sources
       - path: Resources

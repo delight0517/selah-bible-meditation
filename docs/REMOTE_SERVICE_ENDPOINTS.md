@@ -1,0 +1,13 @@
+# Selah remote service endpoints
+
+Selah's existing web and Capacitor iOS code can keep its current URLs while signed configuration redirects requests to replacement service origins. The bootstrap document is the public GitHub raw file `remote-config/selah-service-config.json`; only the app's embedded ECDSA public key can authorize changes. The private signing key belongs only in the repository Actions secret `SELAH_SERVICE_CONFIG_SIGNING_KEY`.
+
+## Change or restore an endpoint
+
+After this feature is merged and the signing secret is configured, open **Actions → Update Selah service endpoints → Run workflow** on `main`. Enter the HTTPS origin for the service being changed and leave other fields blank to retain their current values. The workflow validates the values, signs a new monotonically increasing revision, and opens a pull request containing only the runtime config. Merge it after the repository's required checks pass. Existing app installs fetch it at startup, when coming online, or after an API network/5xx failure; successful signed settings are cached and survive an outage of the config host. Raw GitHub CDN caching can delay a change by up to about five minutes. The next request uses the replacement. To roll back, submit the prior working URL; the workflow creates a newer signed revision so clients cannot be rolled back by stale caches.
+
+Managed services are BlueCloud, account backup storage, feature analytics/signup region lookup, together-reading invites, and the YouTube API gateway. Values must be HTTPS origins with no path, query, fragment, username, or password. Changing hosts requires the destination's API contract and CORS policy to accept the app's existing requests. An HTTP 5xx or network failure triggers a config refresh but the failed operation is not replayed, preventing duplicate invite creation or writes.
+
+If the signed-config host cannot be reached, apps use their last verified signed configuration. A fresh install uses the endpoints bundled in the app until it can fetch the signed document. If both the service and GitHub config distribution are unavailable, an app update is not needed to preserve existing behavior, but endpoint recovery must wait for the config host to return. Rotating the signing public key still requires an app source update; protect and back up the Actions secret accordingly.
+
+The action is not a general proxy and does not relax TLS. It maps only the known Selah service origins or aliases recorded in a verified signature. It preserves each request's path and method and does not retry failed writes. Provider deployment and installed-app behavior remain separate checks from source validation.

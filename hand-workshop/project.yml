@@ -1,0 +1,53 @@
+name: SelahHandWorkshop
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  generateEmptyDirectories: true
+packages:
+  InjectionNext:
+    url: https://github.com/johnno1962/InjectionNext
+    exactVersion: 2.0.1
+  HotSwiftUI:
+    url: https://github.com/johnno1962/HotSwiftUI
+    revision: 868e889cf8d79e1641bdd9bc3816d0a245a145bc
+targets:
+  SelahHandWorkshop:
+    type: application
+    platform: macOS
+    sources:
+      - path: HandWorkshop.swift
+      - path: TrainingLab.swift
+      - path: build-resources
+        type: folder
+    dependencies:
+      - package: InjectionNext
+        product: InjectionNext
+      - package: HotSwiftUI
+        product: HotSwiftUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rogan.selah.handworkshop
+        PRODUCT_NAME: Selah Hand Workshop
+        SWIFT_VERSION: "5.0"
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        DEVELOPMENT_TEAM: V3J8MR637G
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Developer ID Application: GeunHu Kim (V3J8MR637G)"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Selah 손동작 작업실"
+        INFOPLIST_KEY_CFBundleIconFile: ApplicationIcon
+        INFOPLIST_KEY_CFBundleShortVersionString: "0.9.2"
+        INFOPLIST_KEY_CFBundleVersion: "18"
+        INFOPLIST_KEY_LSMinimumSystemVersion: "14.0"
+        INFOPLIST_KEY_NSCameraUsageDescription: "내 모습과 손 관절을 보면서 셀라 손동작 판정과 수치를 조정합니다. 훈련 녹화를 시작하면 영상과 손 관절·정답 기록을 이 Mac에 저장합니다. 오디오는 녹음하거나 재생하지 않습니다."
+        INFOPLIST_KEY_NSHighResolutionCapable: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
+          OTHER_LDFLAGS: "$(inherited) -Xlinker -interposable"
+          EMIT_FRONTEND_COMMAND_LINES: YES
+          COMPILATION_CACHE_ENABLE_CACHING: NO
+          ENABLE_HARDENED_RUNTIME: NO
+        Release:
+          OTHER_LDFLAGS: "$(inherited)"
+          ENABLE_HARDENED_RUNTIME: YES
