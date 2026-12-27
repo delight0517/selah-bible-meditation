@@ -2179,7 +2179,11 @@
         "assets/selah-church.js",
         "assets/selah-church.css",
         "assets/selah-immersive-reader.js",
-        "mobile/www/"
+        "mobile/www/",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "SHARED_APP_BUILD.json",
+        "contracts/feature-parity.json",
+        "TODO.md"
       ],
       "platforms": {
         "web": {
