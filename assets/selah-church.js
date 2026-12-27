@@ -13,7 +13,7 @@
   const mode = () => get(MODE_KEY) === "church" ? "church" : "bible";
   const ERRORS = { login_required: "로그인하면 할 수 있어요.", name_required: "교회 이름을 적어 주세요.", title_required: "설교 제목을 적어 주세요.",
     youtube_invalid: "유튜브 채널이나 영상 주소를 확인해 주세요.", too_many_churches: "한 계정에서 만들 수 있는 교회는 3곳까지예요.", slow_down: "잠시 뒤에 다시 해 주세요.",
-    not_found: "찾을 수 없어요.", paid_only: "질문은 유료 기능이에요. 아직 준비 중이에요.", code_wrong: "교회에서 받은 초대 링크로 들어오면 게시판을 볼 수 있어요.", members_only: "이 교회 소속만 볼 수 있어요.", quota: "이번 달 질문을 다 썼어요.", ai_unavailable: "지금은 AI 답을 받을 수 없어요. 내일 다시 해 주세요.", not_member: "교회에 가입한 사람의 사용자 이름을 적어 주세요.", question_required: "질문을 적어 주세요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
+    not_found: "찾을 수 없어요.", paid_only: "질문은 유료 기능이에요. 아직 준비 중이에요.", code_wrong: "교회에서 받은 초대 링크로 들어오면 게시판을 볼 수 있어요.", members_only: "이 교회 소속만 볼 수 있어요.", quota: "이번 달 질문을 다 썼어요.", stt_limit: "오늘 무료로 받아쓸 수 있는 시간을 다 썼어요. 내일 이어서 해 주세요.", text_required: "대본을 먼저 넣고 저장해 주세요.", bad_type: "음성 조각을 읽지 못했어요.", too_large: "너무 커요. 나눠서 올려 주세요.", ai_unavailable: "지금은 AI 답을 받을 수 없어요. 내일 다시 해 주세요.", not_member: "교회에 가입한 사람의 사용자 이름을 적어 주세요.", question_required: "질문을 적어 주세요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
 
   async function api(path, method = "GET", body) {
     const headers = {};
@@ -103,6 +103,7 @@
     panel.addEventListener("click", onClick);
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("submit", onSubmit);
+    sheet.addEventListener("change", onFile);
     renderPanel();
     pull();
     const params = new URLSearchParams(location.search), linked = params.get("church"), code = params.get("code");
@@ -134,9 +135,9 @@
       if (mode() !== "church" || get(CHURCH_KEY) !== id) return;
       current = church;
       const sermon = church.sermons[0];
-      panel.innerHTML = '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
+      panel.innerHTML = requests(church) + '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
         (sermon ? sermonCard(sermon) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + video(church.youtube) +
-          (church.mine ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + foot;
+          (church.mine ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + videos(church, 3) + (church.member ? "" : joinBox(church)) + foot;
     } catch (error) {
       panel.innerHTML = '<p class="sc-note">' + esc(error.message) + '</p><button type="button" class="sc-btn" data-act="retry">다시 불러오기</button>' + foot;
     }
@@ -146,9 +147,80 @@
   function sermonCard(s, owner) {
     return '<article class="sc-sermon" data-sermon="' + esc(s.id) + '"><h4>' + esc(s.title) + '</h4><p class="sc-meta">' + esc([s.date, s.service, s.passage].filter(Boolean).join(" · ")) + "</p>" +
       (s.summary ? '<p class="sc-summary">' + esc(s.summary) + "</p>" : "") + video(s.youtube) +
+      (s.hasScript ? '<details class="sc-meditate sc-script"><summary data-act="read-script">전체 대본 보기</summary><p class="sc-summary">불러오는 중…</p></details>' : "") +
       '<details class="sc-meditate"><summary>이 설교 묵상하기</summary><label>' + esc(s.question || "마음에 남은 말씀과, 이번 주에 해 볼 한 가지는 무엇인가요?") +
       '<textarea rows="4" maxlength="2000">' + esc(notes()[s.id] || "") + '</textarea></label><button type="button" class="sc-btn sc-primary" data-act="keep">묵상 노트에 담기</button></details>' +
-      (owner ? '<div class="sc-foot"><button type="button" class="sc-text" data-act="edit-sermon">고치기</button><button type="button" class="sc-text sc-danger" data-act="del-sermon">삭제</button></div>' : "") + "</article>";
+      (owner ? '<div class="sc-foot"><button type="button" class="sc-text" data-act="script">대본 받아쓰기·정리</button><button type="button" class="sc-text" data-act="edit-sermon">고치기</button><button type="button" class="sc-text sc-danger" data-act="del-sermon">삭제</button></div>' : "") + "</article>";
+  }
+
+  // ---------- 채널의 새 영상 (유튜브 공개 RSS) ----------
+  function videos(church, count) {
+    const used = new Set(church.sermons.map((s) => s.youtube?.videoId));
+    const list = (church.videos || []).filter((v) => !used.has(v.videoId)).slice(0, count);
+    return list.length ? '<h4>채널에 새로 올라온 영상</h4>' + list.map((v) => '<article class="sc-sermon" data-video="' + esc(v.videoId) + '"><p><strong>' + esc(v.title) + '</strong></p><p class="sc-meta">' + esc(v.date) + "</p>" +
+      video({ videoId: v.videoId, url: "https://youtu.be/" + v.videoId }) + (church.mine ? '<button type="button" class="sc-btn" data-act="from-video">설교로 정리하기</button>' : "") + "</article>").join("") : "";
+  }
+  function joinBox(church) {
+    if (church.member) return '<p class="sc-note">이 교회에 가입돼 있어요.</p>';
+    if (church.pending) return '<p class="sc-note">가입 신청을 보냈어요. 교회에서 승인하면 질문 게시판이 열려요.</p>';
+    return '<button type="button" class="sc-btn" data-act="request">이 교회 교인으로 가입 신청</button>';
+  }
+  const requests = (church) => (church.requests || []).map((name) => '<div class="sc-foot" data-name="' + esc(name) + '"><span>가입 신청: ' + esc(name) + '</span><span><button type="button" class="sc-btn sc-primary" data-act="approve">승인</button><button type="button" class="sc-btn" data-act="reject">거절</button></span></div>').join("");
+
+  // ---------- 대본: 음성 받아쓰기, 자막 붙여넣기, AI 정리 ----------
+  let micRecorder = null;
+  const sermonPath = (id) => "/churches/" + current.id + "/sermons/" + id;
+  async function scriptForm(id) {
+    const s = current.sermons.find((x) => x.id === id);
+    show("대본 · " + s.title, '<p class="sc-note">설교 음성을 올리거나 녹음하면 글로 받아써요. 유튜브 자막(SRT·VTT)이나 대본을 그대로 붙여넣어도 돼요. 음성은 받아쓴 뒤 저장하지 않아요.</p>' +
+      '<label>음성·영상 파일<input type="file" data-audio accept="audio/*,video/*"></label><button type="button" class="sc-btn" data-act="mic">지금 녹음해서 받아쓰기</button>' +
+      '<label>자막 파일<input type="file" data-captions accept=".srt,.vtt,.txt,.sbv"></label>' +
+      '<form data-form="script" data-id="' + esc(id) + '"><label>전체 대본<textarea name="text" rows="12" maxlength="120000">불러오는 중…</textarea></label><button class="sc-btn sc-primary">대본 저장</button></form>' +
+      '<button type="button" class="sc-btn" data-act="draft" data-id="' + esc(id) + '">AI 정리 초안 만들기</button>');
+    const area = sheet.querySelector("textarea");
+    try { area.value = s.hasScript ? (await api(sermonPath(id) + "/transcript")).text : ""; } catch (error) { area.value = ""; status(error.message); }
+  }
+  async function sendClip(blob) {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetch(API + "/churches/" + current.id + "/transcribe", { method: "POST", headers: { authorization: "Bearer " + token(), "content-type": "audio/wav" }, body: blob });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) return data;
+      if (data.error === "slow_down" && attempt < 3) { await new Promise((done) => setTimeout(done, 20000)); continue; }
+      throw new Error(ERRORS[data.error] || "받아쓰기에 실패했어요. 잠시 뒤 다시 해 주세요.");
+    }
+  }
+  async function runTranscribe(file) {
+    const area = sheet.querySelector("textarea"), before = area.value.trim();
+    const add = (text) => { area.value = (before ? before + "\n" : "") + text; };
+    status("파일을 읽는 중이에요…");
+    try {
+      await window.SelahSermon.transcribe(file, sendClip, (i, n) => status("받아쓰는 중 " + i + "/" + n + " · 창을 닫지 마세요"), add);
+      status("받아썼어요. 틀린 곳을 고치고 '대본 저장'을 눌러 주세요.");
+    } catch (error) { status(error.message); }
+  }
+  async function toggleMic(button) {
+    if (micRecorder) { micRecorder.stop(); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { status("마이크 사용을 허락해야 녹음할 수 있어요."); return; }
+    const chunks = [];
+    micRecorder = new MediaRecorder(stream);
+    micRecorder.ondataavailable = (event) => chunks.push(event.data);
+    micRecorder.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      const type = micRecorder.mimeType; micRecorder = null;
+      if (!button.isConnected) return;
+      button.textContent = "지금 녹음해서 받아쓰기";
+      runTranscribe(new Blob(chunks, { type }));
+    };
+    micRecorder.start();
+    button.textContent = "■ 녹음 끝내고 받아쓰기";
+  }
+  function onFile(event) {
+    const input = event.target, file = input.files?.[0];
+    if (!file) return;
+    if (input.matches("[data-audio]")) runTranscribe(file);
+    else if (input.matches("[data-captions]")) file.text().then((text) => { sheet.querySelector("textarea").value = text; status("자막을 불러왔어요. '대본 저장'을 누르면 시간 표시는 지워져요."); });
+    input.value = "";
   }
 
   // ---------- 창 ----------
@@ -157,7 +229,7 @@
     if (!sheet.open) sheet.showModal ? sheet.showModal() : sheet.setAttribute("open", "");
   }
   const status = (message) => { const node = sheet.querySelector(".sc-status"); if (node && sheet.open) node.textContent = message; else alert(message); };
-  const close = () => { sheet.close ? sheet.close() : sheet.removeAttribute("open"); sheet.innerHTML = ""; };
+  const close = () => { micRecorder?.stop(); sheet.close ? sheet.close() : sheet.removeAttribute("open"); sheet.innerHTML = ""; };
 
   async function openFind(q = "") {
     show("교회 찾기·만들기", '<form data-form="search" class="sc-row"><input name="q" maxlength="40" placeholder="교회 이름이나 동네" value="' + esc(q) + '"><button class="sc-btn">찾기</button></form><div class="sc-list">불러오는 중…</div>' +
@@ -187,7 +259,8 @@
       '<div class="sc-foot"><button type="button" class="sc-text" data-act="share">초대 링크 복사</button>' +
       (church.mine ? '<button type="button" class="sc-text" data-act="edit">교회 정보 고치기</button><button type="button" class="sc-text sc-danger" data-act="del">교회 삭제</button>'
         : '<button type="button" class="sc-text" data-act="report">신고</button>') + "</div>" +
-      (church.mine ? '<button type="button" class="sc-btn" data-act="new-sermon">설교 올리기</button>' : "") +
+      joinBox(church) + requests(church) +
+      (church.mine ? '<button type="button" class="sc-btn" data-act="new-sermon">설교 올리기</button>' : "") + videos(church, 8) +
       (church.sermons.map((s) => sermonCard(s, church.mine)).join("") || '<p class="sc-note">아직 올라온 설교가 없어요.</p>'));
   }
 
@@ -228,6 +301,10 @@
     const button = form.querySelector("button.sc-primary") || form.querySelector("button");
     button.disabled = true;
     try {
+      if (form.dataset.form === "script") {
+        const { church } = await api(sermonPath(form.dataset.id) + "/transcript", "PUT", values);
+        drawChurch(church); renderPanel(); return;
+      }
       if (["ask", "note", "pastor"].includes(form.dataset.form)) {
         const base = "/churches/" + current.id;
         if (form.dataset.form === "ask") await api(base + "/board", "POST", values);
@@ -272,6 +349,37 @@
       else if (act === "bible") { put(MODE_KEY, ""); changed(); renderPanel(); }
       else if (act === "retry") renderPanel();
       else if (act === "board") openBoard();
+      else if (act === "script") { if (!sheet.open) show(current.name, ""); await scriptForm(sermonId); }
+      else if (act === "mic") await toggleMic(button);
+      else if (act === "read-script") {
+        const box = button.parentElement.querySelector("p");
+        box.textContent = (await api(sermonPath(sermonId) + "/transcript")).text;
+      }
+      else if (act === "draft") {
+        const id = button.dataset.id, area = sheet.querySelector("textarea");
+        button.disabled = true; status("대본을 저장하고 정리하는 중이에요…");
+        try {
+          current = (await api(sermonPath(id) + "/transcript", "PUT", { text: area.value })).church;
+          const draft = await api(sermonPath(id) + "/draft", "POST", {});
+          const s = current.sermons.find((x) => x.id === id);
+          sermonForm({ ...s, summary: draft.summary, question: draft.question || s.question });
+          status("AI가 만든 초안이에요. 틀린 곳을 고치고 저장해 주세요.");
+        } finally { button.disabled = false; }
+      }
+      else if (act === "from-video") {
+        const v = current.videos.find((x) => x.videoId === button.closest("[data-video]").dataset.video);
+        const { church } = await api("/churches/" + current.id + "/sermons", "POST", { title: v.title.slice(0, 80), date: v.date, youtube: "https://youtu.be/" + v.videoId });
+        current = church;
+        if (!sheet.open) show(church.name, "");
+        await scriptForm(church.sermons.find((s) => s.youtube?.videoId === v.videoId).id);
+      }
+      else if (act === "request") { if (!token()) return needLogin(); drawChurch((await api("/churches/" + current.id + "/request", "POST", {})).church); }
+      else if (act === "approve" || act === "reject") {
+        const username = button.closest("[data-name]").dataset.name;
+        current = (await api("/churches/" + current.id + "/approve", "POST", { username, ok: act === "approve" })).church;
+        if (sheet.open) drawChurch(current);
+        renderPanel();
+      }
       else if (act === "publish") { const question = button.closest("[data-post]").querySelector("textarea").value; await api("/churches/" + current.id + "/board/" + postId + "/publish", "POST", { question }); openBoard(); }
       else if (act === "answer") { button.disabled = true; try { await api("/churches/" + current.id + "/board/" + postId + "/answer", "POST", {}); openBoard(); } catch (error) { button.disabled = false; throw error; } }
       else if (act === "report-post") { await api("/churches/" + current.id + "/board/" + postId + "/report", "POST", {}); status("신고를 접수했어요."); }
