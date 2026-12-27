@@ -78,3 +78,7 @@ disjoint owned paths or preserve the conflicting slice in the task checkpoint.
 - Before launching a built app, run `~/.codex/bin/workflow-control verify-mac <exact-app-path>` and `codesign --verify --deep --strict <exact-app-path>`. Stop if the gate fails; never launch an unsigned, rejected or quarantined build as a workaround.
 - Do not use `CODE_SIGNING_ALLOWED=NO` to run a local macOS app. Local builds need no notarization; use the existing valid local signing setup. Distribution archives are separate and require explicit release scope.
 - Reuse the existing build cache. Remove generated artifacts only after associated build/test processes have stopped and no verification is using them. Keep one newest authorized distribution archive at most.
+
+## Shared web and iOS work
+
+Read [docs/SHARED_APP_RULES.md](docs/SHARED_APP_RULES.md) first and finish with `node scripts/ship-check.mjs`.
