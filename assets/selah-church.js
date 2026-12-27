@@ -4,7 +4,7 @@
   "use strict";
   if (window.SelahChurch) return;
   const API = "https://brainwire-games-edge.rogan2534.workers.dev/api/selah";
-  const CODE_KEY = "selah.church.codes", MODE_KEY = "selah.app.mode", CHURCH_KEY = "selah.church.id", NOTE_KEY = "selah.church.sermonNotes";
+  const STAMP_KEY = "selah.church.stamp", OWNER_KEY = "selah.church.owner", CODE_KEY = "selah.church.codes", MODE_KEY = "selah.app.mode", CHURCH_KEY = "selah.church.id", NOTE_KEY = "selah.church.sermonNotes";
   const $ = (id) => document.getElementById(id);
   const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
   const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
@@ -13,7 +13,7 @@
   const mode = () => get(MODE_KEY) === "church" ? "church" : "bible";
   const ERRORS = { login_required: "로그인하면 할 수 있어요.", name_required: "교회 이름을 적어 주세요.", title_required: "설교 제목을 적어 주세요.",
     youtube_invalid: "유튜브 채널이나 영상 주소를 확인해 주세요.", too_many_churches: "한 계정에서 만들 수 있는 교회는 3곳까지예요.", slow_down: "잠시 뒤에 다시 해 주세요.",
-    not_found: "찾을 수 없어요.", paid_only: "질문은 유료 기능이에요. 아직 준비 중이에요.", code_wrong: "교회에서 받은 초대 링크로 들어오면 게시판을 볼 수 있어요.", members_only: "이 교회 소속만 볼 수 있어요.", not_member: "교회에 가입한 사람의 사용자 이름을 적어 주세요.", question_required: "질문을 적어 주세요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
+    not_found: "찾을 수 없어요.", paid_only: "질문은 유료 기능이에요. 아직 준비 중이에요.", code_wrong: "교회에서 받은 초대 링크로 들어오면 게시판을 볼 수 있어요.", members_only: "이 교회 소속만 볼 수 있어요.", quota: "이번 달 질문을 다 썼어요.", ai_unavailable: "지금은 AI 답을 받을 수 없어요. 내일 다시 해 주세요.", not_member: "교회에 가입한 사람의 사용자 이름을 적어 주세요.", question_required: "질문을 적어 주세요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
 
   async function api(path, method = "GET", body) {
     const headers = {};
@@ -53,18 +53,39 @@
       if (!church.member) await api(base + "/join", "POST", { code: codes()[church.id] || "" });
       const board = await api(base + "/board");
       const post = (p) => '<article class="sc-sermon" data-post="' + esc(p.id) + '"><p class="sc-meta">익명' + (p.mine ? " · 내 질문" : "") + (p.published ? "" : " · 아직 나만 보여요") + '</p><p class="sc-summary">' + esc(p.question) + "</p>" +
-        (p.answer ? '<p class="sc-meta">AI 답변</p><p class="sc-summary">' + esc(p.answer) + "</p>" : '<p class="sc-note">AI 답변은 아직 준비 중이에요.</p>') +
+        (p.answer ? '<p class="sc-meta">AI 답변 · 틀릴 수 있어요</p><p class="sc-summary">' + esc(p.answer) + "</p>" : '<p class="sc-note">AI 답변을 아직 못 받았어요.</p>' + (p.mine && board.canAsk ? '<button type="button" class="sc-btn" data-act="answer">AI 답변 다시 받기</button>' : "")) +
         p.notes.map((n) => '<p class="sc-meta">우리 목사님의 관점</p><p class="sc-summary">' + esc(n.text) + "</p>").join("") +
         (p.mine && !p.published ? '<label>올라갈 질문 (이름·연락처를 다시 확인해 주세요)<textarea rows="3" maxlength="1000">' + esc(p.question) + '</textarea></label><button type="button" class="sc-btn sc-primary" data-act="publish">익명으로 교회에 올리기</button>' : "") +
         (board.pastor && p.published ? '<form data-form="note" data-id="' + esc(p.id) + '"><label>목사님 교정·관점<textarea name="text" rows="3" maxlength="2000" required></textarea></label><button class="sc-btn sc-primary">남기기</button></form>' : "") +
         '<div class="sc-foot">' + (p.mine || board.pastor || board.owner ? '<button type="button" class="sc-text sc-danger" data-act="del-post">삭제</button>' : "") + (p.mine ? "" : '<button type="button" class="sc-text" data-act="report-post">신고</button>') + "</div></article>";
       show(church.name + " 질문", '<p class="sc-note">이름 없이 올라가고, 우리 교회 소속만 볼 수 있어요. 교정은 목사님만 해요.</p>' +
-        (board.canAsk ? '<form data-form="ask"><label>질문<textarea name="question" rows="3" maxlength="1000" required></textarea></label><button class="sc-btn sc-primary">질문하기</button></form>'
+        (board.usage ? '<p class="sc-note">이번 달 질문 ' + board.usage.used + "/" + board.usage.quota + " · 안 쓴 비율 " + board.usage.unusedPercent + "% (결제를 켜면 다음 달 크레딧으로 계산해요)</p>" : "") +
+        (board.canAsk ? '<p class="sc-note">질문은 이름·연락처를 가린 뒤 AI에게 보내요.</p><form data-form="ask"><label>질문<textarea name="question" rows="3" maxlength="1000" required></textarea></label><button class="sc-btn sc-primary">질문하기</button></form>'
           : '<p class="sc-note">질문은 유료 기능이에요. 결제는 아직 준비 중이에요.</p>') +
         (board.owner ? '<form data-form="pastor" class="sc-row"><input name="username" maxlength="60" required placeholder="' + (board.hasPastor ? "목사님 바꾸기: 사용자 이름" : "목사님 지정: 사용자 이름") + '"><button class="sc-btn">지정</button></form>' : "") +
         (board.posts.map(post).join("") || '<p class="sc-note">아직 올라온 질문이 없어요.</p>'));
     } catch (error) { show(church.name + " 질문", ""); status(error.message); }
   }
+
+  // ---------- 같은 계정이면 웹과 iOS가 이어진다: 앱 모양, 우리 교회, 설교 묵상 ----------
+  const local = () => ({ mode: mode(), churchId: get(CHURCH_KEY), sermonNotes: notes(), updatedAt: Number(get(STAMP_KEY)) || 0 });
+  function apply(prefs) {
+    put(MODE_KEY, prefs?.mode === "church" ? "church" : ""); put(CHURCH_KEY, prefs?.churchId || "");
+    put(NOTE_KEY, prefs ? JSON.stringify(prefs.sermonNotes || {}) : ""); put(STAMP_KEY, prefs ? String(prefs.updatedAt) : "");
+  }
+  async function pull() {
+    if (!token()) return;
+    try {
+      const { user, prefs } = await api("/me");
+      const mine = local(), other = get(OWNER_KEY) && get(OWNER_KEY) !== user;
+      put(OWNER_KEY, user);
+      if (other) apply(prefs); // 다른 계정의 기록은 섞지 않는다
+      else if (prefs && prefs.updatedAt > mine.updatedAt) apply({ ...prefs, sermonNotes: { ...mine.sermonNotes, ...prefs.sermonNotes } });
+      else if (mine.updatedAt && (!prefs || mine.updatedAt > prefs.updatedAt)) await api("/me", "PUT", { ...mine, sermonNotes: { ...(prefs?.sermonNotes || {}), ...mine.sermonNotes } });
+      renderPanel();
+    } catch {} // 오프라인이면 이 기기 기록을 그대로 쓴다
+  }
+  function changed() { put(STAMP_KEY, String(Date.now())); if (token()) api("/me", "PUT", local()).catch(() => {}); }
 
   // ---------- 첫 화면 띠: 성경 앱 / 교회 앱 ----------
   let panel, sheet, current = null;
@@ -83,6 +104,7 @@
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("submit", onSubmit);
     renderPanel();
+    pull();
     const params = new URLSearchParams(location.search), linked = params.get("church"), code = params.get("code");
     if (linked && code) put(CODE_KEY, JSON.stringify({ ...codes(), [linked]: code }));
     if (linked) openChurch(linked);
@@ -92,7 +114,8 @@
   const account = () => token() ? "" : '<button type="button" class="sc-text" data-act="signup">개인 계정 만들기·로그인</button>';
   const openAccount = () => { $("accountBtn")?.click(); };
   let signedIn = null;
-  setInterval(() => { const now = !!token(); if (panel && signedIn !== null && now !== signedIn) renderPanel(); signedIn = now; }, 2000);
+  setInterval(() => { const now = !!token(); if (panel && signedIn !== null && now !== signedIn) { renderPanel(); if (now) pull(); } signedIn = now; }, 2000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
 
   async function renderPanel() {
     if (mode() !== "church") {
@@ -192,7 +215,7 @@
   }
 
   function choose(id) {
-    put(CHURCH_KEY, id); put(MODE_KEY, "church"); close(); renderPanel();
+    put(CHURCH_KEY, id); put(MODE_KEY, "church"); changed(); close(); renderPanel();
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -215,7 +238,7 @@
       if (form.dataset.form === "church") {
         const id = form.dataset.id;
         const { church } = await api(id ? "/churches/" + id : "/churches", id ? "PATCH" : "POST", values);
-        if (!id) { put(CHURCH_KEY, church.id); put(MODE_KEY, "church"); }
+        if (!id) { put(CHURCH_KEY, church.id); put(MODE_KEY, "church"); changed(); }
         drawChurch(church);
       } else {
         const id = form.dataset.id;
@@ -245,11 +268,12 @@
     if ((act === "del" || act === "del-sermon" || act === "del-post") && !armed.has(button)) { armed.add(button); button.textContent = "한 번 더 누르면 삭제돼요"; return; }
     try {
       if (act === "close") close();
-      else if (act === "start" || act === "find") { if (act === "start") { put(MODE_KEY, "church"); renderPanel(); } openFind(); }
-      else if (act === "bible") { put(MODE_KEY, ""); renderPanel(); }
+      else if (act === "start" || act === "find") { if (act === "start") { put(MODE_KEY, "church"); changed(); renderPanel(); } openFind(); }
+      else if (act === "bible") { put(MODE_KEY, ""); changed(); renderPanel(); }
       else if (act === "retry") renderPanel();
       else if (act === "board") openBoard();
       else if (act === "publish") { const question = button.closest("[data-post]").querySelector("textarea").value; await api("/churches/" + current.id + "/board/" + postId + "/publish", "POST", { question }); openBoard(); }
+      else if (act === "answer") { button.disabled = true; try { await api("/churches/" + current.id + "/board/" + postId + "/answer", "POST", {}); openBoard(); } catch (error) { button.disabled = false; throw error; } }
       else if (act === "report-post") { await api("/churches/" + current.id + "/board/" + postId + "/report", "POST", {}); status("신고를 접수했어요."); }
       else if (act === "del-post") { await api("/churches/" + current.id + "/board/" + postId, "DELETE"); openBoard(); }
       else if (act === "open") openChurch(get(CHURCH_KEY));
@@ -265,12 +289,12 @@
         try { await navigator.clipboard.writeText(link); status("초대 링크를 복사했어요."); } catch { status(link); }
       }
       else if (act === "report") { if (!token()) return needLogin(); await api("/churches/" + current.id + "/report", "POST", {}); status("신고를 접수했어요."); }
-      else if (act === "del") { await api("/churches/" + current.id, "DELETE"); if (get(CHURCH_KEY) === current.id) put(CHURCH_KEY, ""); close(); renderPanel(); }
+      else if (act === "del") { await api("/churches/" + current.id, "DELETE"); if (get(CHURCH_KEY) === current.id) { put(CHURCH_KEY, ""); changed(); } close(); renderPanel(); }
       else if (act === "del-sermon") { const { church } = await api("/churches/" + current.id + "/sermons/" + sermonId, "DELETE"); drawChurch(church); renderPanel(); }
       else if (act === "keep") {
         const card = button.closest(".sc-sermon"), text = card.querySelector("textarea").value.trim();
         if (!text) return;
-        const all = notes(); all[sermonId] = text; put(NOTE_KEY, JSON.stringify(all));
+        const all = notes(); all[sermonId] = text; put(NOTE_KEY, JSON.stringify(all)); changed();
         const note = $("reflection"), block = "[설교 묵상 · " + card.querySelector("h4").textContent + "]\n" + text;
         if (note && !note.value.includes(block)) { note.value = (note.value ? note.value.trimEnd() + "\n\n" : "") + block; note.dispatchEvent(new Event("input", { bubbles: true })); }
         button.textContent = "묵상 노트에 담았어요";

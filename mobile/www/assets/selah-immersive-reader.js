@@ -538,7 +538,7 @@
   const elapsed = () => (pausedAt || performance.now()) - recStart - pausedTotal;
   function pickMime() {
     if (!window.MediaRecorder?.isTypeSupported) return "";
-    return ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((type) => MediaRecorder.isTypeSupported(type)) || "";
+    return ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((type) => MediaRecorder.isTypeSupported(type)) || "";
   }
   async function startRecording() {
     if (recorder) return;

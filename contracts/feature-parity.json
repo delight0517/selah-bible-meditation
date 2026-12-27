@@ -2166,13 +2166,14 @@
     },
     {
       "id": "SELAH-CHURCH-AND-VOICE-UPLOAD",
-      "revision": 2,
+      "revision": 3,
       "title": "누구나 만드는 교회·설교 요약과 낭독 업로드",
       "acceptance": [
         "읽기는 계정 없이 된다. 교회 기능을 쓰러 온 사람(첫 화면 선택 또는 ?church= 초대 링크)은 바로 교회 설정으로 간다. 언제든 성경 앱으로 바꿀 수 있다.",
         "로그인한 누구나 교회를 만들고 유튜브 채널·영상을 연결하며, 만든 사람만 설교 요약을 올리고 고치고 지운다. 설교 묵상은 묵상 노트에 담긴다.",
         "로그인하면 녹음이 계정에 올라간다. 공개는 재배포가 허용된 번역본만 되고, 신고 3건이면 숨긴다.",
-        "교회 질문 게시판: 질문은 유료 이용자만(결제는 꺼짐), 이름 없이 걸러서 본인이 확인한 뒤 올린다. 읽기는 초대 코드로 가입한 그 교회 소속만, 교정·관점은 만든 사람이 지정한 목사만."
+        "교회 질문 게시판: 질문은 유료 이용자만(결제는 꺼짐), 이름 없이 걸러서 본인이 확인한 뒤 올린다. 읽기는 초대 코드로 가입한 그 교회 소속만, 교정·관점은 만든 사람이 지정한 목사만.",
+        "질문에는 AI가 답한다(무료 하루 한도 안, 결제 꺼짐). 앱 모양·우리 교회·설교 묵상·업로드한 녹음은 같은 계정이면 웹과 iOS에서 이어진다."
       ],
       "paths": [
         "index.html",
@@ -2183,13 +2184,16 @@
         "mobile/ios/App/App.xcodeproj/project.pbxproj",
         "SHARED_APP_BUILD.json",
         "contracts/feature-parity.json",
-        "TODO.md"
+        "TODO.md",
+        "docs/SHARED_APP_RULES.md",
+        "scripts/ship-check.mjs",
+        "AGENTS.md"
       ],
       "platforms": {
         "web": {
           "owner": "Selah shared reader",
           "state": "implemented",
-          "appliedRevision": 2,
+          "appliedRevision": 3,
           "source": "claude/church-web-recording",
           "build": "1.0.57 / build 149 source",
           "evidence": "Shared source updated 2026-12-27; browser flow checked in headless Chromium against the server module. Native install not verified."
@@ -2197,7 +2201,7 @@
         "windows": {
           "owner": "Selah Windows hosted-reader owner",
           "state": "implementing",
-          "appliedRevision": null,
+          "appliedRevision": 3,
           "source": "claude/church-web-recording",
           "build": "1.0.57 / build 149 source",
           "evidence": "Shared source only; native packaging, installation and runtime not verified."
