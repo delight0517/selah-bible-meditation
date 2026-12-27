@@ -2278,6 +2278,56 @@
         }
       },
       "workItem": "selah-detox-village-20261227"
+    },
+    {
+      "id": "SELAH-BIBLE-AUDIO-FALLBACK",
+      "revision": 1,
+      "title": "재생 안 되는 성경 음성은 다음 음성으로",
+      "acceptance": [
+        "YouTube 공식 플레이어가 오류를 알리면 그 음성을 건너뛰고 다음 음성을 고른다(한 번 열 때 최대 3번). 남은 음성이 없으면 안내와 유튜브에서 열기 링크를 보인다."
+      ],
+      "paths": [
+        "index.html",
+        "mobile/www/",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "SHARED_APP_BUILD.json",
+        "contracts/feature-parity.json"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "claude/selah-audio-fallback",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Checked in headless Chromium with a mocked YouTube player error."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-audio-fallback",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source only; not verified."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-audio-fallback",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source only; not verified."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-audio-fallback",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source only; not verified."
+        }
+      },
+      "workItem": "selah-audio-fallback-20261228"
     }
   ]
 }
