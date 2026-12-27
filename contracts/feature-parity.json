@@ -2226,6 +2226,58 @@
         }
       },
       "workItem": "selah-church-voice-upload-20261227"
+    },
+    {
+      "id": "SELAH-DETOX-VILLAGE-LINE",
+      "revision": 1,
+      "title": "Detox 약속에 동의한 사람의 새끼 용 마을 한 줄",
+      "acceptance": [
+        "Detox 얼림 약속에 동의하고 로그인한 사람에게만 마을 상태 한 줄을 보인다. 불이 났으면 묵상 시간·묵상 노트를 마칠 때마다 물 1, 3이면 셀라 안에서 불이 꺼진다.",
+        "BlueCloud 상태는 읽기만 하고, 본문·기록·결제는 가리지 않는다. 동의하지 않았거나 읽기 실패면 아무것도 바뀌지 않는다. iOS 앱에서는 켜지 않는다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-village.js",
+        "mobile/www/",
+        "mobile/ios/App/App.xcodeproj/project.pbxproj",
+        "SHARED_APP_BUILD.json",
+        "contracts/feature-parity.json"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "claude/selah-village",
+          "build": "1.0.60 / build 152 source",
+          "evidence": "Checked in headless Chromium with mocked BlueCloud state."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-village",
+          "build": "1.0.60 / build 152 source",
+          "evidence": "Disabled in native shells; not verified."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-village",
+          "build": "1.0.60 / build 152 source",
+          "evidence": "Disabled in native shells; not verified."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "claude/selah-village",
+          "build": "1.0.60 / build 152 source",
+          "evidence": "Disabled in native shells; not verified."
+        }
+      },
+      "workItem": "selah-detox-village-20261227"
     }
   ]
 }
