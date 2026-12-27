@@ -4,7 +4,7 @@
   "use strict";
   if (window.SelahChurch) return;
   const API = "https://brainwire-games-edge.rogan2534.workers.dev/api/selah";
-  const MODE_KEY = "selah.app.mode", CHURCH_KEY = "selah.church.id", NOTE_KEY = "selah.church.sermonNotes";
+  const CODE_KEY = "selah.church.codes", MODE_KEY = "selah.app.mode", CHURCH_KEY = "selah.church.id", NOTE_KEY = "selah.church.sermonNotes";
   const $ = (id) => document.getElementById(id);
   const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
   const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
@@ -13,7 +13,7 @@
   const mode = () => get(MODE_KEY) === "church" ? "church" : "bible";
   const ERRORS = { login_required: "로그인하면 할 수 있어요.", name_required: "교회 이름을 적어 주세요.", title_required: "설교 제목을 적어 주세요.",
     youtube_invalid: "유튜브 채널이나 영상 주소를 확인해 주세요.", too_many_churches: "한 계정에서 만들 수 있는 교회는 3곳까지예요.", slow_down: "잠시 뒤에 다시 해 주세요.",
-    not_found: "찾을 수 없어요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
+    not_found: "찾을 수 없어요.", paid_only: "질문은 유료 기능이에요. 아직 준비 중이에요.", code_wrong: "교회에서 받은 초대 링크로 들어오면 게시판을 볼 수 있어요.", members_only: "이 교회 소속만 볼 수 있어요.", not_member: "교회에 가입한 사람의 사용자 이름을 적어 주세요.", question_required: "질문을 적어 주세요.", auth_unavailable: "로그인 확인 서버가 깨어나는 중이에요. 잠시 뒤 다시 해 주세요." };
 
   async function api(path, method = "GET", body) {
     const headers = {};
@@ -40,6 +40,32 @@
     return (src && !native ? '<button type="button" class="sc-btn" data-play="' + esc(src) + '">▶ 영상 보기</button>' : "") + anchor;
   }
 
+  const codes = () => { try { return JSON.parse(get(CODE_KEY) || "{}"); } catch { return {}; } };
+
+  // ---------- 교회 질문 게시판: 이름 없이, 교회 소속만, 교정은 목사님만 ----------
+  async function openBoard() {
+    const church = current;
+    if (!church) return;
+    if (!token()) return needLogin();
+    show(church.name + " 질문", '<p class="sc-note">불러오는 중…</p>');
+    const base = "/churches/" + church.id;
+    try {
+      if (!church.member) await api(base + "/join", "POST", { code: codes()[church.id] || "" });
+      const board = await api(base + "/board");
+      const post = (p) => '<article class="sc-sermon" data-post="' + esc(p.id) + '"><p class="sc-meta">익명' + (p.mine ? " · 내 질문" : "") + (p.published ? "" : " · 아직 나만 보여요") + '</p><p class="sc-summary">' + esc(p.question) + "</p>" +
+        (p.answer ? '<p class="sc-meta">AI 답변</p><p class="sc-summary">' + esc(p.answer) + "</p>" : '<p class="sc-note">AI 답변은 아직 준비 중이에요.</p>') +
+        p.notes.map((n) => '<p class="sc-meta">우리 목사님의 관점</p><p class="sc-summary">' + esc(n.text) + "</p>").join("") +
+        (p.mine && !p.published ? '<label>올라갈 질문 (이름·연락처를 다시 확인해 주세요)<textarea rows="3" maxlength="1000">' + esc(p.question) + '</textarea></label><button type="button" class="sc-btn sc-primary" data-act="publish">익명으로 교회에 올리기</button>' : "") +
+        (board.pastor && p.published ? '<form data-form="note" data-id="' + esc(p.id) + '"><label>목사님 교정·관점<textarea name="text" rows="3" maxlength="2000" required></textarea></label><button class="sc-btn sc-primary">남기기</button></form>' : "") +
+        '<div class="sc-foot">' + (p.mine || board.pastor || board.owner ? '<button type="button" class="sc-text sc-danger" data-act="del-post">삭제</button>' : "") + (p.mine ? "" : '<button type="button" class="sc-text" data-act="report-post">신고</button>') + "</div></article>";
+      show(church.name + " 질문", '<p class="sc-note">이름 없이 올라가고, 우리 교회 소속만 볼 수 있어요. 교정은 목사님만 해요.</p>' +
+        (board.canAsk ? '<form data-form="ask"><label>질문<textarea name="question" rows="3" maxlength="1000" required></textarea></label><button class="sc-btn sc-primary">질문하기</button></form>'
+          : '<p class="sc-note">질문은 유료 기능이에요. 결제는 아직 준비 중이에요.</p>') +
+        (board.owner ? '<form data-form="pastor" class="sc-row"><input name="username" maxlength="60" required placeholder="' + (board.hasPastor ? "목사님 바꾸기: 사용자 이름" : "목사님 지정: 사용자 이름") + '"><button class="sc-btn">지정</button></form>' : "") +
+        (board.posts.map(post).join("") || '<p class="sc-note">아직 올라온 질문이 없어요.</p>'));
+    } catch (error) { show(church.name + " 질문", ""); status(error.message); }
+  }
+
   // ---------- 첫 화면 띠: 성경 앱 / 교회 앱 ----------
   let panel, sheet, current = null;
   function mount() {
@@ -57,7 +83,8 @@
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("submit", onSubmit);
     renderPanel();
-    const linked = new URLSearchParams(location.search).get("church");
+    const params = new URLSearchParams(location.search), linked = params.get("church"), code = params.get("code");
+    if (linked && code) put(CODE_KEY, JSON.stringify({ ...codes(), [linked]: code }));
     if (linked) openChurch(linked);
   }
 
@@ -84,7 +111,7 @@
       if (mode() !== "church" || get(CHURCH_KEY) !== id) return;
       current = church;
       const sermon = church.sermons[0];
-      panel.innerHTML = '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div>' +
+      panel.innerHTML = '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
         (sermon ? sermonCard(sermon) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + video(church.youtube) +
           (church.mine ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + foot;
     } catch (error) {
@@ -133,6 +160,7 @@
     const chosen = mode() === "church" && get(CHURCH_KEY) === church.id;
     show(church.name, '<p class="sc-note">' + esc([church.place, church.intro].filter(Boolean).join(" · ")) + "</p>" + video(church.youtube) +
       (chosen ? "" : '<button type="button" class="sc-btn sc-primary" data-act="choose">우리 교회로 정하기</button>') +
+      '<button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
       '<div class="sc-foot"><button type="button" class="sc-text" data-act="share">초대 링크 복사</button>' +
       (church.mine ? '<button type="button" class="sc-text" data-act="edit">교회 정보 고치기</button><button type="button" class="sc-text sc-danger" data-act="del">교회 삭제</button>'
         : '<button type="button" class="sc-text" data-act="report">신고</button>') + "</div>" +
@@ -174,9 +202,16 @@
     event.preventDefault();
     const values = Object.fromEntries(new FormData(form));
     if (form.dataset.form === "search") return openFind(values.q);
-    const button = form.querySelector("button.sc-primary");
+    const button = form.querySelector("button.sc-primary") || form.querySelector("button");
     button.disabled = true;
     try {
+      if (["ask", "note", "pastor"].includes(form.dataset.form)) {
+        const base = "/churches/" + current.id;
+        if (form.dataset.form === "ask") await api(base + "/board", "POST", values);
+        else if (form.dataset.form === "note") await api(base + "/board/" + form.dataset.id + "/notes", "POST", values);
+        else await api(base + "/pastor", "POST", values);
+        return openBoard();
+      }
       if (form.dataset.form === "church") {
         const id = form.dataset.id;
         const { church } = await api(id ? "/churches/" + id : "/churches", id ? "PATCH" : "POST", values);
@@ -206,12 +241,17 @@
     if (!button) return;
     const act = button.dataset.act;
     const sermonId = button.closest("[data-sermon]")?.dataset.sermon;
-    if ((act === "del" || act === "del-sermon") && !armed.has(button)) { armed.add(button); button.textContent = "한 번 더 누르면 삭제돼요"; return; }
+    const postId = button.closest("[data-post]")?.dataset.post;
+    if ((act === "del" || act === "del-sermon" || act === "del-post") && !armed.has(button)) { armed.add(button); button.textContent = "한 번 더 누르면 삭제돼요"; return; }
     try {
       if (act === "close") close();
       else if (act === "start" || act === "find") { if (act === "start") { put(MODE_KEY, "church"); renderPanel(); } openFind(); }
       else if (act === "bible") { put(MODE_KEY, ""); renderPanel(); }
       else if (act === "retry") renderPanel();
+      else if (act === "board") openBoard();
+      else if (act === "publish") { const question = button.closest("[data-post]").querySelector("textarea").value; await api("/churches/" + current.id + "/board/" + postId + "/publish", "POST", { question }); openBoard(); }
+      else if (act === "report-post") { await api("/churches/" + current.id + "/board/" + postId + "/report", "POST", {}); status("신고를 접수했어요."); }
+      else if (act === "del-post") { await api("/churches/" + current.id + "/board/" + postId, "DELETE"); openBoard(); }
       else if (act === "open") openChurch(get(CHURCH_KEY));
       else if (act === "new") churchForm();
       else if (act === "edit") churchForm(current);
@@ -221,7 +261,7 @@
       else if (act === "login") { close(); openAccount(); }
       else if (act === "signup") openAccount();
       else if (act === "share") {
-        const link = "https://delight0517.github.io/selah-bible-meditation/?church=" + current.id;
+        const link = "https://delight0517.github.io/selah-bible-meditation/?church=" + current.id + (current.joinCode ? "&code=" + current.joinCode : "");
         try { await navigator.clipboard.writeText(link); status("초대 링크를 복사했어요."); } catch { status(link); }
       }
       else if (act === "report") { if (!token()) return needLogin(); await api("/churches/" + current.id + "/report", "POST", {}); status("신고를 접수했어요."); }
