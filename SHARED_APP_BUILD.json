@@ -1,8 +1,8 @@
 {
   "appId": "selah",
-  "version": "1.0.55",
-  "build": 147,
+  "version": "1.0.56",
+  "build": 148,
   "dataContractVersion": 1,
   "canonicalUrl": "https://delight0517.github.io/selah-bible-meditation/",
-  "description": "Confirm BlueCloud account deletion with current credentials"
+  "description": "Immersive reader, web verse recording with upload, my-church with YouTube and sermon notes"
 }

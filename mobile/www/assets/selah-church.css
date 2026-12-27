@@ -1,0 +1,22 @@
+.sc-panel{display:grid;gap:10px;margin:10px auto;padding:14px 16px;max-width:960px;border:1px solid var(--line,#ded8ca);border-radius:16px;background:var(--card,#fffefa);color:var(--ink,#20251f)}
+.sc-panel.is-slim{padding:4px;border:0;background:none;justify-items:center}
+.sc-sheet{width:min(560px,94vw);max-height:88dvh;overflow:auto;border:0;border-radius:18px;padding:18px;background:var(--card,#fffefa);color:var(--ink,#20251f)}
+.sc-sheet::backdrop{background:rgba(0,0,0,.45)}
+.sc-sheet form,.sc-sheet label,.sc-meditate label{display:grid;gap:8px;margin:8px 0}
+.sc-sheet input,.sc-sheet textarea,.sc-panel textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#ded8ca);border-radius:10px;font:inherit;font-size:16px;background:var(--paper,#fff);color:inherit}
+.sc-sheet form.sc-row{grid-template-columns:1fr auto;align-items:center}
+.sc-head,.sc-foot{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.sc-btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line,#ded8ca);background:none;color:inherit;font:inherit;cursor:pointer;margin:4px 6px 4px 0}
+.sc-primary{background:var(--green,#344c3a);border-color:var(--green,#344c3a);color:#fff}
+.sc-text{min-height:36px;border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:4px}
+.sc-danger{color:#a23b2a}
+.sc-link{display:inline-block;margin:6px 0;color:inherit}
+.sc-list{display:grid;gap:8px;margin:10px 0}
+.sc-item{display:grid;gap:4px;text-align:left;padding:12px;border:1px solid var(--line,#ded8ca);border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}
+.sc-item span,.sc-meta,.sc-note{font-size:14px;opacity:.75;margin:2px 0}
+.sc-status{margin:4px 0;color:#a2632a}
+.sc-status:empty{display:none}
+.sc-sermon{border-top:1px solid var(--line,#ded8ca);padding:12px 0}
+.sc-sermon h4{margin:0 0 4px}
+.sc-summary{white-space:pre-wrap;line-height:1.7}
+.sc-video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
