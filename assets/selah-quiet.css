@@ -41,3 +41,9 @@ html.sq #sqTools .reader-audio-language-control select{background:#fffefa;color:
 html.sq body .passage-picker>select{padding-left:8px;padding-right:2px;font-size:14px;text-overflow:ellipsis}
 html.sq body #sqTools #readerZoomControls button,html.sq body #sqTools #readerZoomControls button *{color:#344c3a!important;-webkit-text-fill-color:#344c3a;font-size:15px;opacity:1}
 html.sq body .passage-picker>select{padding:0 2px 0 8px!important;letter-spacing:-.01em}
+/* 교회 카드도 폰에서는 낮게 */
+html.sq body #selahChurchPanel:not(.is-slim){padding:8px 10px;margin:0 0 8px}
+html.sq body #selahChurchPanel:not(.is-slim)>strong{display:none}
+html.sq body #selahChurchPanel:not(.is-slim)>button{min-height:40px;margin:0;width:100%}
+html.sq body #selahChurchPanel:not(.is-slim)>div:last-child{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:2px 0 0}
+html.sq body #selahChurchPanel:not(.is-slim)>div:last-child>*{font-size:13px;min-height:32px;margin:0}
