@@ -128,6 +128,10 @@
     {
       "id": "selah.church.member-sermon-audio",
       "description": "Church member sermon recording and private audio sharing"
+    },
+    {
+      "id": "selah.home.feature-hub",
+      "title": "Selah home feature navigation"
     }
   ],
   "dataSources": [
@@ -739,6 +743,30 @@
         "Five backend tests pass with mocked storage; JavaScript syntax checks pass."
       ],
       "nextAction": "Deploy coordinated frontend and backend and verify microphone and access controls on devices.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-home-feature-hub-20261228",
+      "summary": "Link the Selah brand to a home feature dashboard.",
+      "owner": "shared",
+      "status": "completed",
+      "scopes": [
+        "selah.home.feature-hub"
+      ],
+      "branch": "main",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "f162955a97d7f12611eb03bffbf00f02f7e1e403",
+      "files": [
+        "index.html",
+        "home.html",
+        "mobile/www/",
+        "contracts/feature-parity.json"
+      ],
+      "evidence": [
+        "JavaScript syntax and home route structure checked."
+      ],
+      "nextAction": "Verify public deployment and device interactions.",
       "feedback": [],
       "handoffs": []
     }

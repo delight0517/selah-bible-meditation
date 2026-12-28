@@ -10,6 +10,7 @@
 :root{color-scheme:light;--paper:#f5f2eb;--card:#fffefa;--ink:#20251f;--green:#344c3a;--muted:#687267;--line:#e5e2d9}
 :root[data-theme="dark"]{color-scheme:dark;--paper:#111612;--card:#1b231d;--ink:#eef2ed;--green:#a9c5a7;--muted:#b2c0b1;--line:#3b473d}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.shell{max-width:880px;margin:auto;padding:24px max(20px,env(safe-area-inset-left)) max(32px,env(safe-area-inset-bottom))}header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:32px}.brand{font-size:22px;color:var(--green);text-decoration:none}.brand img{width:36px;height:36px;margin-right:8px;border-radius:10px;vertical-align:middle}select{max-width:150px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted)}h1{font-size:clamp(30px,6vw,46px);line-height:1.3;font-weight:500;word-break:keep-all;overflow-wrap:break-word;margin:12px 0 16px}p{color:var(--muted);margin:0 0 24px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 20px}.together-promo{margin:0 0 38px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.together-promo h2{margin:0 0 6px;color:var(--green)}.together-promo p{margin:0 0 12px}.together-promo a{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-weight:650;text-underline-offset:3px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border:1px solid var(--green);border-radius:12px;color:var(--paper);background:var(--green);text-decoration:none}.secondary{color:var(--green);background:var(--card)}h2{font-size:20px;font-weight:500;margin:0 0 16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 14px}.stats div{padding:20px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}dt{font-size:14px;color:var(--muted)}dd{margin:8px 0 0;font-size:30px;color:var(--green);font-variant-numeric:tabular-nums}.note,footer{font-size:13px;color:var(--muted)}footer{margin-top:40px}footer a{display:inline-block;color:var(--green);min-height:44px;padding:10px 0}a:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:4px}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:420px){.stats{gap:8px}.stats div{padding:16px 10px}dt{font-size:12px}.actions .button{flex:1;padding:10px 12px}}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 36px}.feature-card{display:flex;flex-direction:column;gap:4px;min-height:100px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--green);text-decoration:none}.feature-card strong{font-size:17px}.feature-card span{font-size:14px;color:var(--muted)}.feature-card:hover{border-color:var(--green)}.feature-card:focus-visible{outline:3px solid var(--green);outline-offset:3px}@media(max-width:380px){.feature-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="shell">
@@ -18,6 +19,16 @@
 <h1 data-home-text="title">오늘도, 말씀 안에 잠시 머물러요.</h1>
 <p data-home-text="intro">읽던 말씀을 이어가거나, 시간을 정해 조용히 묵상해 보세요.</p>
 <nav class="actions" aria-label="말씀과 묵상" id="homeActions"><a class="button" id="readFromHome" href="./index.html?homeAction=read" data-home-text="read">말씀 읽기</a><a class="button secondary" id="meditateFromHome" href="./index.html?homeAction=meditate" data-home-text="meditate">시간 묵상</a></nav>
+<section aria-labelledby="featuresTitle">
+<h2 id="featuresTitle" data-feature-text="title">셀라 기능</h2>
+<div class="feature-grid">
+<a class="feature-card" data-home-route="church" href="./index.html?homeAction=church"><strong data-feature-text="church">우리 교회</strong><span data-feature-text="churchDesc">교회 만들기·찾기, 구성원과 설교 보기</span></a>
+<a class="feature-card" data-home-route="sermon" href="./index.html?homeAction=sermon"><strong data-feature-text="sermon">설교 녹음</strong><span data-feature-text="sermonDesc">설교를 녹음하고 파일로 보관하기</span></a>
+<a class="feature-card" id="togetherFromHome" data-home-route="together" href="./index.html?homeAction=together"><strong data-feature-text="together">함께 읽기</strong><span data-feature-text="togetherDesc">친구를 초대해 같은 말씀 읽기</span></a>
+<a class="feature-card" data-home-route="review" href="./index.html?homeAction=review"><strong data-feature-text="review">반복 퀴즈</strong><span data-feature-text="reviewDesc">기억한 말씀을 다시 확인하기</span></a>
+<a class="feature-card" data-home-route="screen" href="./index.html?homeAction=screen"><strong data-feature-text="screen">화면 구성</strong><span data-feature-text="screenDesc">필요한 기능만 골라 표시하기</span></a>
+<a class="feature-card" data-home-route="space" href="./index.html?selahMode=my-space"><strong data-feature-text="space">내 공간</strong><span data-feature-text="spaceDesc">나의 3D 공간 열기</span></a>
+</div></section>
 <section aria-labelledby="summaryTitle"><h2 id="summaryTitle" data-home-text="summary">이 기기에 남긴 기록</h2><dl class="stats"><div><dt data-home-text="attendance">묵상한 날</dt><dd id="homeAttendance">—</dd></div><div><dt data-home-text="reflections">묵상 기록</dt><dd id="homeReflections">—</dd></div><div><dt data-home-text="cards">복습 카드</dt><dd id="homeCards">—</dd></div></dl><p class="note" id="homeStorageStatus" data-home-text="local">현재 브라우저에 저장된 기록이에요.</p></section>
 <!-- Reserved home-only host; no ad module/SDK, request, or preview is loaded. -->
 <div id="dashboardAdHost"></div>
@@ -40,6 +51,14 @@ function readHomeState(storage){
   }catch{return {available:false};}
 }
 let homeStorage;try{homeStorage=localStorage;}catch{}
+const featureCopy={
+ko:["셀라 기능","우리 교회","교회 만들기·찾기, 구성원과 설교 보기","설교 녹음","설교를 녹음하고 파일로 보관하기","함께 읽기","친구를 초대해 같은 말씀 읽기","반복 퀴즈","기억한 말씀을 다시 확인하기","화면 구성","필요한 기능만 골라 표시하기","내 공간","나의 3D 공간 열기"],
+en:["Selah features","My church","Find or create a church and view sermons","Sermon recording","Record and save a sermon","Read together","Invite a friend to read the same passage","Review quiz","Practice remembered verses","Screen settings","Choose which features to show","My space","Open your 3D space"],
+ja:["Selahの機能","私の教会","教会を探す・作る、説教を見る","説教の録音","説教を録音して保存","一緒に読む","友人を招待して聖書を読む","復習クイズ","覚えた聖句を復習","画面設定","必要な機能を選択","私の空間","3D空間を開く"],
+"zh-CN":["Selah 功能","我的教会","创建或查找教会，查看讲道","录制讲道","录制并保存讲道","一起读经","邀请朋友阅读同一段经文","复习测验","复习记住的经文","界面设置","选择显示的功能","我的空间","打开 3D 空间"],
+"zh-TW":["Selah 功能","我的教會","建立或尋找教會，查看講道","錄製講道","錄製並儲存講道","一起讀經","邀請朋友閱讀同一段經文","複習測驗","複習記住的經文","介面設定","選擇顯示的功能","我的空間","開啟 3D 空間"]
+};
+const featureKeys=["title","church","churchDesc","sermon","sermonDesc","together","togetherDesc","review","reviewDesc","screen","screenDesc","space","spaceDesc"];
 const state=readHomeState(homeStorage),languageControl=document.getElementById("homeLanguage");
 const requested=new URLSearchParams(location.search).get("lang");
 let savedLocale;try{savedLocale=homeStorage?.getItem("selah.locale");}catch{}
@@ -47,11 +66,13 @@ const device=navigator.language||"ko",deviceLocale=device.startsWith("zh")?(/TW|
 function renderHome(locale){
   const lang=Object.hasOwn(homeText,locale)?locale:"en",copy=homeText[lang];
   document.documentElement.lang=lang;document.title="Selah · "+copy.home;languageControl.value=lang;
+  document.querySelectorAll("[data-feature-text]").forEach(el=>el.textContent=featureCopy[lang][featureKeys.indexOf(el.dataset.featureText)]);
+  document.querySelectorAll("[data-home-route]").forEach(el=>{const action=el.dataset.homeRoute;el.href=action==="space"?"./index.html?selahMode=my-space&lang="+encodeURIComponent(lang):"./index.html?homeAction="+action+"&lang="+encodeURIComponent(lang)});
   document.querySelectorAll("[data-home-text]").forEach(el=>el.textContent=copy[el.dataset.homeText]);
   document.getElementById("homeActions").setAttribute("aria-label",copy.read+" / "+copy.meditate);
   for(const [id,key] of [["homeAttendance","attendance"],["homeReflections","reflections"],["homeCards","cards"]])document.getElementById(id).textContent=state.available?state[key].toLocaleString(lang):"—";
   if(!state.available)document.getElementById("homeStorageStatus").textContent=copy.unavailable;
-  for(const [id,action] of [["readFromHome","read"],["meditateFromHome","meditate"],["togetherFromHome","together"]])document.getElementById(id).href="./index.html?homeAction="+action+"&lang="+encodeURIComponent(lang);
+  for(const [id,action] of [["readFromHome","read"],["meditateFromHome","meditate"]])document.getElementById(id).href="./index.html?homeAction="+action+"&lang="+encodeURIComponent(lang);
 }
 renderHome(requested|| (state.language&&state.language!=="auto"?state.language:savedLocale&&savedLocale!=="auto"?savedLocale:deviceLocale));
 languageControl.onchange=()=>renderHome(languageControl.value);
