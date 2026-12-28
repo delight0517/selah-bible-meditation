@@ -1,0 +1,45 @@
+/* Feature visibility is applied only after the controller initializes. */
+html.selah-adaptive-ready:not([data-selah-features~="meditation"]) #openMeditation,
+html.selah-adaptive-ready:not([data-selah-features~="meditation"]) .meditation-entry > div:first-child,
+html.selah-adaptive-ready:not([data-selah-features~="notes"]) :is(#openReaderNotebook,#meditationNotebook,.previous-fold),
+html.selah-adaptive-ready:not([data-selah-features~="review"]) .side > .fold,
+html.selah-adaptive-ready:not([data-selah-features~="community"]) :is(#selahModeBar,#friendsDrawer,#openFriends,#selahCommunityAppView),
+html.selah-adaptive-ready:not([data-selah-features~="extras"]) :is(.magazine-drawer,.attendance-details),
+html.selah-adaptive-ready:not([data-selah-features~="audio"]) :is(.bible-audio-disclosure,.audio-options-panel,#readerAudioPrimary,#readerAudioFocusPlay),
+html.selah-adaptive-ready:not([data-selah-features~="gestures"]) #readerGestureMenu {
+  display:none !important;
+}
+html.selah-adaptive-ready[data-selah-preset="read"] .layout > section > :is(.eyebrow,.intro) {display:none}
+html.selah-adaptive-ready:not([data-selah-features~="meditation"]) .meditation-entry {
+  background:transparent;border:0;padding:0;margin:10px 0;
+}
+html.selah-adaptive-ready:not([data-selah-features~="meditation"]) .meditation-entry-actions {width:100%}
+html.selah-adaptive-ready:not([data-selah-features~="meditation"]) #startFocusReading {flex:1}
+#selahAdaptOpen {border:1px solid var(--line,#dedbd1);border-radius:12px;background:var(--card,#fffefa);padding:8px 12px;min-height:44px;font-size:14px;color:var(--ink,#242923)}
+#selahAdaptDialog {width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;
+  padding:20px;border:1px solid var(--line,#dedbd1);border-radius:20px;background:var(--card,#fffefa);color:var(--ink,#242923);box-shadow:0 12px 50px #0003}
+#selahAdaptDialog::backdrop {background:#18231c66}
+#selahAdaptDialog h2 {font-size:22px;margin:0 0 4px}
+#selahAdaptDialog p,#selahAdaptDialog small {color:var(--muted,#64695e)}
+#selahAdaptDialog fieldset {border:0;margin:14px 0;padding:0;min-width:0}
+#selahAdaptDialog legend {font-weight:700;margin-bottom:8px}
+#selahAdaptPresets {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sa-preset,.sa-option {display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line,#dedbd1);border-radius:10px;padding:10px;cursor:pointer}
+.sa-preset:has(input:checked) {border-color:var(--green,#405b43);background:var(--soft,#e6ebdf)}
+.sa-preset small {display:block;font-size:12px;line-height:1.4;margin-top:4px}
+#selahAdaptOptions {display:grid;gap:6px}
+#selahAdaptDialog input {accent-color:#42634b;flex:none;margin-top:4px;width:17px;height:17px}
+#selahAdaptDialog .sa-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#selahAdaptHidden button {margin:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}
+#selahAdaptDialog .sa-auto {display:flex;gap:8px;align-items:flex-start;font-size:14px}
+@media(max-width:480px){#selahAdaptDialog{margin:auto auto 0;width:100%;max-width:none;max-height:85dvh;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+html.selah-adaptive-ready:not([data-selah-features~="review"]):not([data-selah-features~="extras"]) .layout > .side {display:none !important}
+.sa-feature {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sa-feature .sa-option {flex:1;min-width:135px}
+.sa-feature select,.sa-feature button,#selahAdaptSession button {padding:8px;border:1px solid var(--line,#dedbd1);border-radius:9px;background:var(--card,#fffefa);color:var(--ink,#242923);font:inherit;font-size:13px}
+#selahAdaptNudge,#selahAdaptSession {margin:8px 0;padding:12px;border:1px solid var(--line,#dedbd1);border-radius:12px;background:var(--soft,#e6ebdf)}
+#selahAdaptNudge[hidden],#selahAdaptSession[hidden] {display:none!important}
+#selahAdaptNudge p {margin:0 0 8px;font-size:14px}
+#selahAdaptNudge > div {display:flex;flex-wrap:wrap;gap:6px}
+#selahAdaptNudge button {padding:8px 10px;border:1px solid var(--line,#dedbd1);border-radius:9px;background:var(--card,#fffefa);font-size:13px}
+body.mobile-reading-focus :is(#selahAdaptNudge,#selahAdaptSession) {display:none!important}

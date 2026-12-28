@@ -1,0 +1,24 @@
+#selahSermonStudioOpen {min-height:44px;padding:8px 12px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fffefa);color:var(--ink,#242923);font:inherit;font-size:14px}
+#selahSermonStudio {width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:18px;padding:20px;background:var(--card,#fffefa);color:var(--ink,#242923)}
+#selahSermonStudio::backdrop {background:#14201977}
+#selahSermonStudio .ss-head,#selahSermonStudio .ss-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+#selahSermonStudio h2 {margin:0;font-size:22px}
+#selahSermonStudio :is(button,a) {min-height:42px;padding:8px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--soft,#e6ebdf);color:var(--ink,#242923);font:inherit;cursor:pointer}
+#selahSermonStudio button:disabled {opacity:.5;cursor:default}
+#selahSermonStudio textarea {display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--card,#fffefa);color:var(--ink,#242923);font:inherit}
+#selahSermonStudio audio {width:100%}
+#selahSermonStudio [hidden] {display:none!important}
+#selahSermonStudio .ss-help {font-size:13px;color:var(--muted,#666)}
+.ss-import {width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:18px;padding:20px;background:var(--card,#fffefa);color:var(--ink,#242923)}
+.ss-import::backdrop {background:#14201977}
+.ss-import label {display:block;margin:10px 0}
+.ss-import input[type=url] {width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:8px}
+.ss-import button {padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:9px;background:var(--soft,#e6ebdf);color:var(--ink,#242923);font:inherit}
+.ss-import .ss-actions {display:flex;gap:8px;flex-wrap:wrap}
+#selahChurchOpen {min-height:44px;padding:8px 12px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fffefa);color:var(--ink,#242923);font:inherit;font-size:14px}
+@media(max-width:480px) {
+  .top .topright {flex-wrap:wrap;justify-content:flex-end;gap:5px}
+  #selahChurchOpen,#selahSermonStudioOpen {padding:7px 8px;font-size:13px}
+}
+.ss-import audio {width:100%;margin:8px 0}
+.ss-import [hidden] {display:none!important}
