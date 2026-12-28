@@ -2590,6 +2590,56 @@
         }
       },
       "workItem": "selah-member-sermon-audio-20261228"
+    },
+    {
+      "id": "SELAH-HOME-FEATURE-HUB",
+      "revision": 1,
+      "title": "셀라 홈 기능 탐색",
+      "acceptance": [
+        "말씀 화면 상단 Selah 홈을 누르면 홈으로 이동한다.",
+        "홈에서 우리 교회, 설교 녹음, 함께 읽기, 반복 퀴즈, 화면 구성과 내 공간을 열 수 있다.",
+        "기존 말씀 읽기와 시간 묵상 진입을 유지한다."
+      ],
+      "paths": [
+        "index.html",
+        "home.html",
+        "mobile/www/"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "home feature hub",
+          "build": "1.0.64 / build 156 source",
+          "evidence": "Source syntax checked; runtime verification pending."
+        },
+        "windows": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "home feature hub",
+          "build": "1.0.64 / build 156 source",
+          "evidence": "Platform runtime verification pending."
+        },
+        "macos": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "home feature hub",
+          "build": "1.0.64 / build 156 source",
+          "evidence": "Platform runtime verification pending."
+        },
+        "ios": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "home feature hub",
+          "build": "1.0.64 / build 156 source",
+          "evidence": "Platform runtime verification pending."
+        }
+      },
+      "workItem": "selah-home-feature-hub-20261228"
     }
   ]
 }
