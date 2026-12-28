@@ -636,7 +636,7 @@
       "id": "selah-reading-first-ui-20261228",
       "summary": "Prioritize Scripture and consolidate reader controls on mobile.",
       "owner": "shared",
-      "status": "implementing",
+      "status": "completed",
       "scopes": [
         "selah.reader.reading-first-ui"
       ],
@@ -663,7 +663,7 @@
       "id": "selah-adaptive-ui-20261228",
       "summary": "Implement user-controlled feature visibility with non-automatic usage prompts and settings-only access.",
       "owner": "shared",
-      "status": "implementing",
+      "status": "completed",
       "scopes": [
         "selah.reader.adaptive-ui"
       ],
@@ -693,7 +693,7 @@
       "id": "selah-open-sermon-import-20261228",
       "summary": "Expose personal recording and church website feed import.",
       "owner": "shared",
-      "status": "implementing",
+      "status": "completed",
       "scopes": [
         "selah.church.sermon-studio-import"
       ],
@@ -720,7 +720,7 @@
       "id": "selah-member-sermon-audio-20261228",
       "summary": "Enable church members to record, upload and play private sermon audio.",
       "owner": "shared",
-      "status": "implementing",
+      "status": "completed",
       "scopes": [
         "selah.church.member-sermon-audio"
       ],
