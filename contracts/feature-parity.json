@@ -2331,7 +2331,7 @@
     },
     {
       "id": "SELAH-QUIET-PHONE-HOME",
-      "revision": 2,
+      "revision": 3,
       "title": "폰 화면: 조용한 책 첫 화면",
       "acceptance": [
         "720px 이하에서는 첫 화면에 탭, 교회 링크, 말씀 읽기, 본문만 보인다. 읽기 도구는 Aa 안에, 편지·친구·공동체·큐티·지난 묵상·리듬·백업은 더보기 안에 있고 모두 쓸 수 있다.",
@@ -2350,33 +2350,33 @@
         "web": {
           "owner": "Selah shared reader",
           "state": "implemented",
-          "appliedRevision": 2,
-          "source": "claude/selah-quiet-church",
-          "build": "1.0.63 / build 155 source",
+          "appliedRevision": 3,
+          "source": "claude/selah-quiet-top",
+          "build": "1.0.64 / build 156 source",
           "evidence": "Checked at 390px in headless Chromium (en-US, ko-KR) with before/after screenshots."
         },
         "windows": {
           "owner": "Selah Windows hosted-reader owner",
           "state": "pending",
           "appliedRevision": 0,
-          "source": "claude/selah-quiet-church",
-          "build": "1.0.63 / build 155 source",
+          "source": "claude/selah-quiet-top",
+          "build": "1.0.64 / build 156 source",
           "evidence": "Shared source only; not verified."
         },
         "macos": {
           "owner": "Selah macOS native host",
           "state": "pending",
           "appliedRevision": 0,
-          "source": "claude/selah-quiet-church",
-          "build": "1.0.63 / build 155 source",
+          "source": "claude/selah-quiet-top",
+          "build": "1.0.64 / build 156 source",
           "evidence": "Shared source only; not verified."
         },
         "ios": {
           "owner": "Selah iPhone Capacitor app",
           "state": "pending",
           "appliedRevision": 0,
-          "source": "claude/selah-quiet-church",
-          "build": "1.0.63 / build 155 source",
+          "source": "claude/selah-quiet-top",
+          "build": "1.0.64 / build 156 source",
           "evidence": "Shared source only; not verified."
         }
       },

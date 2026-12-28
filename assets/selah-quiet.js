@@ -15,7 +15,7 @@
 
     const tools = make("div", "sqTools");
     tools.hidden = true;
-    for (const s of [".reader-display-controls", "#readerZoomControls", "#startTogetherReading", "#bibleLibrary", "#readerAudioPrimary", ".bible-audio-disclosure", ".audio-options-panel", "#readerEditionName"]) {
+    for (const s of [".meditation-entry", ".reader-display-controls", "#readerZoomControls", "#startTogetherReading", "#bibleLibrary", "#readerAudioPrimary", ".bible-audio-disclosure", ".audio-options-panel", "#readerEditionName"]) {
       const node = $(s);
       if (node) tools.append(node);
     }
@@ -39,7 +39,22 @@
     more.append(summary, links);
     for (const s of [".magazine-drawer", "#friendsDrawer", ".community-area", ".creator-footer"]) { const node = $(s); if (node) more.append(node); }
     column.append(more);
+    for (const s of ["#openFriends", "#accountBtn"]) { const node = $(s); if (node) links.append(node); }
     $("#openFriends")?.addEventListener("click", () => { more.open = true; }, true);
+    const church = make("button", "sqChurch");
+    church.type = "button";
+    church.textContent = "⛪";
+    church.hidden = true;
+    // 교회가 있으면 교회 칸을 펼쳐 보이고, 없으면 바로 설정 창을 연다.
+    church.addEventListener("click", () => {
+      const panel = $("#selahChurchPanel");
+      if (!panel) return;
+      const setup = !panel.querySelector('[data-act="open"],[data-act="retry"]') && panel.querySelector('[data-act="start"],[data-act="find"]');
+      if (setup) return setup.click();
+      more.open = true;
+      panel.scrollIntoView({ block: "start" });
+    });
+    $(".topright")?.prepend(church);
     // 초대 링크 같은 주소로 들어오면 펼쳐 둔다.
     if (/[?&#](invite|community|join|qt|friend)/i.test(location.search + location.hash)) more.open = true;
     label();
@@ -58,7 +73,27 @@
     "링크는 내 라이브러리에 저장되고 BlueCloud 연결 시 동기화됩니다. YouTube 영상은 ‘앱에서 재생’을 눌러야 플레이어가 열립니다.": "Links are saved to your library and sync with BlueCloud.",
   };
   const KO = Object.fromEntries(Object.entries(EN).map(([k, v]) => [v, k]));
+  // 탭은 머리글 안으로, 교회 칸은 '더보기' 안으로. 둘 다 나중에 만들어질 수 있다.
+  function place() {
+    const bar = $("#selahModeBar"), header = $("header.top"), more = $("#sqMore"), panel = $("#selahChurchPanel");
+    if (bar && header && bar.parentElement !== header) header.insertBefore(bar, header.querySelector(".topright"));
+    if (panel && more && panel.parentElement !== more) {
+      const village = $("#selahVillage");
+      if (village) more.before(village);
+      $("#sqLinks").after(panel);
+    }
+    const church = $("#sqChurch");
+    if (church) {
+      church.hidden = !panel;
+      church.classList.toggle("sq-alert", !!panel?.querySelector('[data-act="approve"]'));
+    }
+  }
   function label() {
+    place();
+    const tabNames = ko() ? ["말씀", "내 공간", "함께"] : ["Bible", "Mine", "Together"];
+    document.querySelectorAll(".selah-mode-tab").forEach((tab, i) => {
+      if (tabNames[i] && tab.textContent !== tabNames[i]) tab.textContent = tabNames[i];
+    });
     const map = ko() ? KO : EN;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node; (node = walker.nextNode());) {
@@ -70,6 +105,11 @@
     if (summary && summary.textContent !== more) summary.textContent = more;
     const tools = $("#sqToolsButton");
     tools?.setAttribute("aria-label", ko() ? "읽기 도구" : "Reading tools");
+    $("#sqChurch")?.setAttribute("aria-label", ko() ? "우리 교회" : "My church");
+    for (const [s, k, e] of [["#openFriends", "친구 추가", "Add friend"], ["#accountBtn", "계정 연결", "Account"]]) {
+      const node = $(s), text = ko() ? k : e;
+      if (node && node.dataset.sqLabel !== text) node.dataset.sqLabel = text;
+    }
   }
 
   if (!window.matchMedia("(max-width:720px)").matches) return;

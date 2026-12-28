@@ -47,3 +47,20 @@ html.sq body #selahChurchPanel:not(.is-slim)>strong{display:none}
 html.sq body #selahChurchPanel:not(.is-slim)>button{min-height:40px;margin:0;width:100%}
 html.sq body #selahChurchPanel:not(.is-slim)>div:last-child{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:2px 0 0}
 html.sq body #selahChurchPanel:not(.is-slim)>div:last-child>*{font-size:13px;min-height:32px;margin:0}
+/* 머리글 한 줄: 로고, 탭, 교회, 설정. 본문이 바로 이어진다. */
+html.sq body header.top{display:flex;gap:8px;flex-wrap:nowrap;margin-bottom:8px;padding-top:8px;padding-bottom:0}
+html.sq body header.top .brand{flex:none;font-size:0;gap:0;margin:0}
+html.sq body header.top .brand-icon{width:34px;height:34px;margin:0}
+html.sq body header.top #selahModeBar{flex:1;min-width:0;margin:0;padding:2px;box-shadow:none}
+html.sq body header.top .selah-mode-tab{min-height:34px;padding:6px 2px;font-size:13px}
+html.sq body header.top .topright{flex:none;gap:6px;margin:0;width:auto}
+html.sq #sqChurch{position:relative;width:38px;height:38px;border:1px solid var(--line,#ddd8cc);border-radius:10px;background:var(--card,#fffefa);font-size:17px;padding:0;cursor:pointer}
+html.sq #sqChurch[hidden]{display:none}
+html.sq #sqChurch.sq-alert::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#b4553f}
+html.sq #sqLinks #openFriends,html.sq #sqLinks #accountBtn{display:inline-flex;align-items:center;width:auto;height:auto;min-height:44px;padding:8px 14px;border:1px solid var(--line,#ddd8cc);border-radius:12px;background:var(--card,#fffefa);font-size:0;text-decoration:none}
+html.sq #sqLinks #openFriends::after,html.sq #sqLinks #accountBtn::after{content:attr(data-sq-label);font-size:14px}
+html.sq #sqLinks #accountBtn::before{display:none}
+html.sq body #sqMore>#selahChurchPanel{margin:0 0 14px}
+html.sq body #sqTools .meditation-entry{margin:0}
+html.sq body #sqTools .meditation-entry-actions #openMeditation{color:#fff;border-color:rgba(255,255,255,.35)}
+html.sq body #sqTools .meditation-entry-actions #startFocusReading{background:#fffefa;color:#344c3a}
