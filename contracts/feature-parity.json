@@ -2381,6 +2381,215 @@
         }
       },
       "workItem": "selah-quiet-design-20261228"
+    },
+    {
+      "id": "SELAH-READING-FIRST-UI",
+      "revision": 1,
+      "title": "말씀 중심 모바일 독서 화면과 접이식 설정",
+      "acceptance": [
+        "본문과 성경 위치가 설정 도구보다 먼저 보이고 읽기 도구는 Aa에서 연다.",
+        "집중 읽기, 묵상, 노트, 계정 및 공동체 접근을 유지하고 모바일 버튼이 겹치지 않는다."
+      ],
+      "paths": [
+        "index.html",
+        "styles/selah-reading-refresh.css",
+        "mobile/www/",
+        "contracts/feature-parity.json"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "reading-first UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Source updated. Static HTML structure and inline JavaScript syntax checked. Browser runtime verification pending."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "reading-first UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source change prepared. Platform runtime and installation verification pending."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "reading-first UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source change prepared. Platform runtime and installation verification pending."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "reading-first UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source change prepared. Platform runtime and installation verification pending."
+        }
+      },
+      "workItem": "selah-reading-first-ui-20261228"
+    },
+    {
+      "id": "SELAH-ADAPTIVE-UI",
+      "revision": 1,
+      "title": "사용 목적과 사용 빈도에 따른 선택형 기능 표시",
+      "acceptance": [
+        "성경 읽기가 기본이며 묵상·공부·전체·직접 구성을 선택할 수 있다.",
+        "14일간 사용하지 않은 기능은 먼저 표시 방식을 묻는다. 설정에서만 열기, 끄기, 계속 표시, 나중에 중 선택하며 동의 없이 숨기지 않는다.",
+        "설정 전용 기능은 필요할 때 임시로 열고 다시 숨길 수 있다. 끈 기능은 설정에서 복원한다. 질문은 기능별 30일간 반복하지 않는다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-adaptive.js",
+        "styles/selah-adaptive.css",
+        "mobile/www/",
+        "contracts/feature-parity.json",
+        "scripts/test-selah-adaptive.cjs"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "adaptive UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Four pure-state unit tests pass; static HTML ID check passes. Browser runtime verification pending."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "adaptive UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; native runtime and installation not verified."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "adaptive UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; native runtime and installation not verified."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "adaptive UI source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; native runtime and installation not verified."
+        }
+      },
+      "workItem": "selah-adaptive-ui-20261228"
+    },
+    {
+      "id": "SELAH-OPEN-SERMON-IMPORT",
+      "revision": 1,
+      "title": "개인 설교 녹음과 교회 홈페이지 설교 가져오기",
+      "acceptance": [
+        "로그인 없이 개인 녹음을 시작하고 파일로 저장한다. 로그인 후 동의하여 받아쓰기를 요청한다.",
+        "로그인한 사용자는 교회를 만들 수 있다. 교회 관리자는 홈페이지 주소를 등록하고 RSS·Atom에서 선택한 설교를 가져온다.",
+        "원문 링크와 제공된 요약·대본을 보존한다. 다른 사용자의 교회는 수정할 수 없다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-church.js",
+        "assets/selah-church-import.js",
+        "assets/selah-sermon-studio.js",
+        "styles/selah-sermon-studio.css",
+        "mobile/www/",
+        "contracts/feature-parity.json"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "open sermon studio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Source prepared; browser runtime and backend deployment not verified."
+        },
+        "windows": {
+          "owner": "Selah Windows hosted-reader owner",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "open sermon studio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; platform installation and runtime pending."
+        },
+        "macos": {
+          "owner": "Selah macOS native host",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "open sermon studio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; platform installation and runtime pending."
+        },
+        "ios": {
+          "owner": "Selah iPhone Capacitor app",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "open sermon studio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Shared source prepared; platform installation and runtime pending."
+        }
+      },
+      "workItem": "selah-open-sermon-import-20261228"
+    },
+    {
+      "id": "SELAH-MEMBER-SERMON-AUDIO",
+      "revision": 1,
+      "title": "교회 구성원 설교 녹음과 공유",
+      "acceptance": [
+        "일반 로그인 사용자가 교회를 만들고 관리한다. 교회 실체 인증은 요구하지 않는다.",
+        "구성원이 마이크로 녹음하거나 오디오 파일을 선택해 교회에 공유한다.",
+        "녹음 목록과 재생은 구성원에게만 제공하고 작성자 또는 관리자가 삭제한다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-church.js",
+        "assets/selah-church-audio.js",
+        "styles/selah-sermon-studio.css",
+        "mobile/www/"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "member sermon audio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Source prepared; backend mocked route tests pass. Live deployment and microphone runtime pending."
+        },
+        "windows": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "member sermon audio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Native runtime verification pending."
+        },
+        "macos": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "member sermon audio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Native runtime verification pending."
+        },
+        "ios": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "member sermon audio source",
+          "build": "1.0.61 / build 153 source",
+          "evidence": "Native runtime verification pending."
+        }
+      },
+      "workItem": "selah-member-sermon-audio-20261228"
     }
   ]
 }

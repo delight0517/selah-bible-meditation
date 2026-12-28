@@ -27,6 +27,16 @@
     return data;
   }
 
+  function safeSite(value) {
+    try { const u = new URL(value); return ["https:","http:"].includes(u.protocol) && !u.username && !u.password ? u.href : ""; }
+    catch { return ""; }
+  }
+  function siteLink(value, label) {
+    const url = safeSite(value);
+    return url ? '<a class="sc-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : "";
+  }
+  const audioButton = () => '<button type="button" class="sc-btn" data-act="church-audio">교회 설교 녹음·올리기</button>';
+  const importButton = () => '<button type="button" class="sc-btn" data-act="import-site">홈페이지 설교 가져오기</button>';
   function video(youtube) {
     if (!youtube) return "";
     const list = youtube.listId || (youtube.channelId ? "UU" + youtube.channelId.slice(2) : "");
@@ -136,7 +146,8 @@
       current = church;
       const sermon = church.sermons[0];
       panel.innerHTML = requests(church) + '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
-        (sermon ? sermonCard(sermon) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + video(church.youtube) +
+        (church.member ? audioButton() : "") + (church.mine ? importButton() : "") + siteLink(church.website, "교회 홈페이지 ↗") +
+        (sermon ? sermonCard(sermon, church.mine) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + video(church.youtube) +
           (church.mine ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + videos(church, 3) + (church.member ? "" : joinBox(church)) + foot;
     } catch (error) {
       panel.innerHTML = '<p class="sc-note">' + esc(error.message) + '</p><button type="button" class="sc-btn" data-act="retry">다시 불러오기</button>' + foot;
@@ -146,7 +157,7 @@
   function notes() { try { return JSON.parse(get(NOTE_KEY) || "{}"); } catch { return {}; } }
   function sermonCard(s, owner) {
     return '<article class="sc-sermon" data-sermon="' + esc(s.id) + '"><h4>' + esc(s.title) + '</h4><p class="sc-meta">' + esc([s.date, s.service, s.passage].filter(Boolean).join(" · ")) + "</p>" +
-      (s.summary ? '<p class="sc-summary">' + esc(s.summary) + "</p>" : "") + video(s.youtube) +
+      (s.summary ? '<p class="sc-summary">' + esc(s.summary) + "</p>" : "") + video(s.youtube) + siteLink(s.sourceUrl, "원문 설교 열기 ↗") +
       (s.hasScript ? '<details class="sc-meditate sc-script"><summary data-act="read-script">전체 대본 보기</summary><p class="sc-summary">불러오는 중…</p></details>' : "") +
       '<details class="sc-meditate"><summary>이 설교 묵상하기</summary><label>' + esc(s.question || "마음에 남은 말씀과, 이번 주에 해 볼 한 가지는 무엇인가요?") +
       '<textarea rows="4" maxlength="2000">' + esc(notes()[s.id] || "") + '</textarea></label><button type="button" class="sc-btn sc-primary" data-act="keep">묵상 노트에 담기</button></details>' +
@@ -253,7 +264,8 @@
   function drawChurch(church) {
     current = church;
     const chosen = mode() === "church" && get(CHURCH_KEY) === church.id;
-    show(church.name, '<p class="sc-note">' + esc([church.place, church.intro].filter(Boolean).join(" · ")) + "</p>" + video(church.youtube) +
+    show(church.name, '<p class="sc-note">' + esc([church.place, church.intro].filter(Boolean).join(" · ")) + "</p>" + siteLink(church.website, "교회 홈페이지 ↗") + video(church.youtube) +
+      (church.member ? audioButton() : "") + (church.mine ? importButton() : "") +
       (chosen ? "" : '<button type="button" class="sc-btn sc-primary" data-act="choose">우리 교회로 정하기</button>') +
       '<button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
       '<div class="sc-foot"><button type="button" class="sc-text" data-act="share">초대 링크 복사</button>' +
@@ -271,6 +283,7 @@
     show(church ? "교회 정보 고치기" : "새 교회 만들기", '<form data-form="church" data-id="' + esc(c.id || "") + '">' +
       field("교회 이름", "name", c.name, "required maxlength=30") + field("동네 (선택)", "place", c.place, "maxlength=60") +
       field("한 줄 소개 (선택)", "intro", c.intro, "maxlength=200") +
+      field("교회 홈페이지 주소 (선택)", "website", c.website, 'type=url maxlength=1000 placeholder="https://..."') +
       field("유튜브 채널이나 영상 주소 (선택)", "youtube", c.youtube?.url, 'maxlength=300 placeholder="youtube.com/@우리교회"') +
       '<p class="sc-note">채널 주소를 넣으면 새로 올린 영상이 저절로 보여요. 이름과 소개는 누구나 볼 수 있어요.</p><button class="sc-btn sc-primary">저장</button></form>');
   }
@@ -279,6 +292,7 @@
     show(sermon ? "설교 고치기" : "설교 올리기", '<form data-form="sermon" data-id="' + esc(s.id || "") + '">' +
       field("제목", "title", s.title, "required maxlength=80") + field("어느 예배", "service", s.service, 'maxlength=30 placeholder="주일 2부"') +
       field("날짜", "date", s.date, "type=date") + field("본문 말씀", "passage", s.passage, 'maxlength=60 placeholder="마태복음 5:1-12"') +
+      field("설교 원문 주소 (선택)", "sourceUrl", s.sourceUrl, 'type=url maxlength=1000') +
       field("설교 영상 주소 (선택)", "youtube", s.youtube?.url, "maxlength=300") +
       '<label>설교 요약<textarea name="summary" rows="8" maxlength="4000">' + esc(s.summary) + "</textarea></label>" +
       field("함께 묵상할 질문 (선택)", "question", s.question, "maxlength=200") + '<button class="sc-btn sc-primary">저장</button></form>');
@@ -349,6 +363,27 @@
       else if (act === "bible") { put(MODE_KEY, ""); changed(); renderPanel(); }
       else if (act === "retry") renderPanel();
       else if (act === "board") openBoard();
+      else if (act === "church-audio") {
+        if (!current?.member || !window.SelahChurchAudio) return;
+        window.SelahChurchAudio.open({church:current, auth:token, refresh:() => renderPanel()});
+      }
+      else if (act === "import-site") {
+        if (!current?.mine || !window.SelahChurchImport) return;
+        const churchId = current.id;
+        window.SelahChurchImport.open({church:current,
+          publish: async item => {
+            const { transcript, ...metadata } = item;
+            const result = await api("/churches/" + churchId + "/sermons", "POST", metadata);
+            const sermon = result.church.sermons.find(s => s.sourceUrl === item.sourceUrl);
+            if (transcript && sermon) {
+              try { return await api("/churches/" + churchId + "/sermons/" + sermon.id + "/transcript", "PUT", {text:transcript}); }
+              catch { return {...result, warning:"일부 대본 저장에 실패했어요. 해당 설교에서 다시 저장해 주세요."}; }
+            }
+            return result;
+          },
+          onDone: church => { current = church; if (sheet.open) drawChurch(church); renderPanel(); }
+        });
+      }
       else if (act === "script") { if (!sheet.open) show(current.name, ""); await scriptForm(sermonId); }
       else if (act === "mic") await toggleMic(button);
       else if (act === "read-script") {

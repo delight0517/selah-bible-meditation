@@ -5,7 +5,7 @@
     "selah-apple-feature-parity-20261003",
     "selah-windows-feature-runtime-20261003"
   ],
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-28",
   "scopeCatalog": [
     {
       "id": "selah.analytics.gsc-baseline",
@@ -112,6 +112,22 @@
       "resources": [
         "selah.reader.chapter-bookmarks"
       ]
+    },
+    {
+      "id": "selah.reader.reading-first-ui",
+      "title": "Reading-first layout and progressive reader controls"
+    },
+    {
+      "id": "selah.reader.adaptive-ui",
+      "title": "User-controlled adaptive feature visibility"
+    },
+    {
+      "id": "selah.church.sermon-studio-import",
+      "title": "Personal sermon recording and owner-controlled site import"
+    },
+    {
+      "id": "selah.church.member-sermon-audio",
+      "description": "Church member sermon recording and private audio sharing"
     }
   ],
   "dataSources": [
@@ -613,6 +629,116 @@
         "Source integrated in e09861b and 8286b00. Historical implementation claim closed for editing; device verification remains pending."
       ],
       "nextAction": "Verify chapter bookmark restoration and zoom on a fresh usable iPhone session; source is integrated in main.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-reading-first-ui-20261228",
+      "summary": "Prioritize Scripture and consolidate reader controls on mobile.",
+      "owner": "shared",
+      "status": "completed",
+      "scopes": [
+        "selah.reader.reading-first-ui"
+      ],
+      "branch": "main",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "a0d922e94cf879a644c4485926779862a43a6b3c",
+      "files": [
+        "index.html",
+        "styles/selah-reading-refresh.css",
+        "mobile/www/index.html",
+        "mobile/www/styles/selah-reading-refresh.css",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "contracts/feature-parity.json",
+        "docs/work-hub.json"
+      ],
+      "evidence": [
+        "Static HTML structure and inline JavaScript syntax checked."
+      ],
+      "nextAction": "Verify mobile browser interaction and platform runtime before release.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-adaptive-ui-20261228",
+      "summary": "Implement user-controlled feature visibility with non-automatic usage prompts and settings-only access.",
+      "owner": "shared",
+      "status": "completed",
+      "scopes": [
+        "selah.reader.adaptive-ui"
+      ],
+      "branch": "main",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "d841a61d76d3e1feaf6d03e1bdbf263576a605ae",
+      "files": [
+        "index.html",
+        "assets/selah-adaptive.js",
+        "styles/selah-adaptive.css",
+        "mobile/www/index.html",
+        "mobile/www/assets/selah-adaptive.js",
+        "mobile/www/styles/selah-adaptive.css",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "contracts/feature-parity.json",
+        "scripts/test-selah-adaptive.cjs",
+        "docs/work-hub.json"
+      ],
+      "evidence": [
+        "Four state tests pass for prompting, settings-only access, off, keep and cooldown. Static HTML IDs checked."
+      ],
+      "nextAction": "Verify browser interaction and platform runtime before release.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-open-sermon-import-20261228",
+      "summary": "Expose personal recording and church website feed import.",
+      "owner": "shared",
+      "status": "completed",
+      "scopes": [
+        "selah.church.sermon-studio-import"
+      ],
+      "branch": "main",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "b0ce2bb32553820808f59563c166ca4bfddc7a5c",
+      "files": [
+        "index.html",
+        "assets/selah-church.js",
+        "assets/selah-church-import.js",
+        "assets/selah-sermon-studio.js",
+        "styles/selah-sermon-studio.css",
+        "mobile/www/",
+        "contracts/feature-parity.json"
+      ],
+      "evidence": [
+        "Backend four mocked route tests pass; JavaScript syntax checks pass."
+      ],
+      "nextAction": "Deploy backend and web together, verify microphone permission and RSS CORS on real devices.",
+      "feedback": [],
+      "handoffs": []
+    },
+    {
+      "id": "selah-member-sermon-audio-20261228",
+      "summary": "Enable church members to record, upload and play private sermon audio.",
+      "owner": "shared",
+      "status": "completed",
+      "scopes": [
+        "selah.church.member-sermon-audio"
+      ],
+      "branch": "main",
+      "repo": "https://github.com/delight0517/selah-bible-meditation",
+      "baseCommit": "adf1d3d0e205a7ea3c1257e24e3d6400629fb22e",
+      "files": [
+        "index.html",
+        "assets/selah-church.js",
+        "assets/selah-church-audio.js",
+        "styles/selah-sermon-studio.css",
+        "mobile/www/",
+        "contracts/feature-parity.json"
+      ],
+      "evidence": [
+        "Five backend tests pass with mocked storage; JavaScript syntax checks pass."
+      ],
+      "nextAction": "Deploy coordinated frontend and backend and verify microphone and access controls on devices.",
       "feedback": [],
       "handoffs": []
     }
