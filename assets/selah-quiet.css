@@ -1,0 +1,43 @@
+/* 폰 화면(720px 이하)의 조용한 책 배치. assets/selah-quiet.js 가 html.sq 를 붙인다. */
+html.sq body{overflow-x:hidden}
+html.sq .shell{padding-left:14px;padding-right:14px}
+html.sq header.top{min-height:0;margin-bottom:8px;align-items:center}
+html.sq .topright{flex-direction:row;align-items:center;gap:8px}
+html.sq #selahModeBar{display:block;padding:4px;margin:0 0 6px}
+html.sq .selah-mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+html.sq .selah-mode-tab{min-width:0;padding:8px 4px;font-size:13px;white-space:nowrap}
+html.sq #selahChurchPanel.is-slim{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+html.sq #selahChurchPanel.is-slim .sc-text{font-size:13px;min-height:36px;margin:0}
+html.sq #selahVillage{margin:6px 0;font-size:13px}
+html.sq #heroTitle,html.sq #heroIntro,html.sq .layout>section>.eyebrow,html.sq .signup-cta,html.sq #syncHint{display:none}
+html.sq .meditation-entry{display:block;margin:6px 0 12px;padding:0;border:0;background:none;box-shadow:none}
+html.sq .meditation-entry>div:first-child{display:none}
+html.sq .meditation-entry-actions{display:flex;gap:8px;align-items:center;margin:0}
+html.sq #startFocusReading{flex:1;min-height:48px}
+html.sq #openMeditation{flex:none;background:none;color:inherit;border:1px solid var(--line,#ddd8cc);min-height:48px;font-size:14px}
+html.sq body .passage-picker{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 40px 40px!important;gap:6px;align-items:center;margin-bottom:14px}
+html.sq body .passage-picker>select{width:100%;min-width:0;grid-column:auto!important}
+html.sq #sqToolsButton{flex:none;width:40px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:600 16px/1 inherit;cursor:pointer}
+html.sq #readerAudioBottomPlay.sq-inline{position:static!important;z-index:auto!important;inset:auto!important;transform:none!important;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;margin:0;border-radius:50%;box-shadow:none;background:#fffefa;color:#344c3a;font-size:15px}
+html.sq #sqTools{grid-column:1/-1;display:grid;gap:10px;margin-top:4px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+html.sq #sqTools[hidden]{display:none}
+html.sq #sqTools>*{margin:0;min-width:0}
+html.sq #sqTools .reader-display-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start}
+html.sq #sqTools .reader-display-controls>*{margin:0;grid-area:auto}
+html.sq #sqTools .reader-display-controls button{width:auto;min-width:44px;min-height:44px;padding:8px 12px;white-space:nowrap}
+html.sq #sqTools .reader-display-controls select{width:auto;max-width:100%}
+html.sq #sqMore{margin:18px 0 8px;border-top:1px solid var(--line,#ddd8cc)}
+html.sq #sqMore>summary{list-style:none;cursor:pointer;padding:16px 4px;font-weight:600;display:flex;justify-content:space-between}
+html.sq #sqMore>summary::-webkit-details-marker{display:none}
+html.sq #sqMore>summary::after{content:"＋"}
+html.sq #sqMore[open]>summary::after{content:"－"}
+html.sq #sqLinks{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+html.sq .community-form{display:grid;grid-template-columns:1fr;gap:8px}
+html.sq .qt-heading{display:block}
+html.sq body .passage-picker>#readerFocusToggle:not(:focus){position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}
+html.sq #sqTools .reader-width-settings{display:none}
+html.sq #sqTools #startTogetherReading,html.sq #sqTools #readerZoomControls button{background:#fffefa;color:#344c3a}
+html.sq #sqTools .reader-audio-language-control select{background:#fffefa;color:#20251f;border-radius:10px}
+html.sq body .passage-picker>select{padding-left:8px;padding-right:2px;font-size:14px;text-overflow:ellipsis}
+html.sq body #sqTools #readerZoomControls button,html.sq body #sqTools #readerZoomControls button *{color:#344c3a!important;-webkit-text-fill-color:#344c3a;font-size:15px;opacity:1}
+html.sq body .passage-picker>select{padding:0 2px 0 8px!important;letter-spacing:-.01em}
