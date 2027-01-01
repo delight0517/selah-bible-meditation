@@ -2640,6 +2640,63 @@
         }
       },
       "workItem": "selah-home-feature-hub-20261228"
+    },
+    {
+      "id": "SELAH-CHURCH-SERMON-READING-ROLES",
+      "revision": 1,
+      "title": "교회 설교 영상 자동 갱신·본문 읽기와 목회자 관리 신청",
+      "acceptance": [
+        "사용자가 소속 교회를 선택하고 등록된 유튜브 영상을 재생할 수 있다.",
+        "등록된 설교 본문 또는 제목에 명시된 장절에서 성경 읽기로 이동한다.",
+        "교회 구성원인 담임·부목사가 설교 관리 권한을 신청하고 관리자가 승인·거절·회수한다.",
+        "승인된 목회자는 설교를 등록·수정할 수 있으며 교회 삭제와 권한 부여는 할 수 없다.",
+        "연결한 유튜브 채널의 공개 영상은 서버가 6시간마다 확인하고 중복 없이 표시한다."
+      ],
+      "paths": [
+        "index.html",
+        "assets/selah-church.js",
+        "scripts/test-selah-church-passages.mjs",
+        "mobile/www/index.html",
+        "mobile/www/assets/selah-church.js",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "assets/selah-church.css",
+        "mobile/www/assets/selah-church.css"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah shared reader",
+          "state": "implemented",
+          "appliedRevision": 1,
+          "source": "church sermon reading and role request",
+          "build": "unreleased",
+          "evidence": "Source and parser tests only; runtime and deployment pending."
+        },
+        "windows": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "church sermon reading and role request",
+          "build": "unreleased",
+          "evidence": "Platform verification pending."
+        },
+        "macos": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "church sermon reading and role request",
+          "build": "unreleased",
+          "evidence": "Platform verification pending."
+        },
+        "ios": {
+          "owner": "Selah shared reader",
+          "state": "pending",
+          "appliedRevision": 0,
+          "source": "church sermon reading and role request",
+          "build": "unreleased",
+          "evidence": "Platform verification pending."
+        }
+      },
+      "workItem": "selah-church-sermon-reading-roles"
     }
   ]
 }

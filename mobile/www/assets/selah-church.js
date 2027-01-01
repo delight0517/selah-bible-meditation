@@ -37,6 +37,12 @@
   }
   const audioButton = () => '<button type="button" class="sc-btn" data-act="church-audio">교회 설교 녹음·올리기</button>';
   const importButton = () => '<button type="button" class="sc-btn" data-act="import-site">홈페이지 설교 가져오기</button>';
+  // Public example identified by its YouTube title. This is a single video,
+  // and does not establish ownership of a church record or a channel.
+  const sejongExample = {videoId:"rVaRYKjsC2A", url:"https://www.youtube.com/watch?v=rVaRYKjsC2A"};
+  function churchVideo(church) {
+    return video(church.youtube?.url ? church.youtube : church.name === "신세종교회" ? sejongExample : church.youtube);
+  }
   function video(youtube) {
     if (!youtube) return "";
     const list = youtube.listId || (youtube.channelId ? "UU" + youtube.channelId.slice(2) : "");
@@ -46,8 +52,64 @@
     if (link.startsWith("@")) link = "https://www.youtube.com/" + link;
     else if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
     const anchor = link ? '<a class="sc-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">유튜브에서 열기 ↗</a>' : "";
-    const native = !!window.Capacitor?.isNativePlatform?.();
-    return (src && !native ? '<button type="button" class="sc-btn" data-play="' + esc(src) + '">▶ 영상 보기</button>' : "") + anchor;
+    return (src ? '<button type="button" class="sc-btn" data-play="' + esc(src) + '">▶ 영상 보기</button>' : "") + anchor;
+  }
+
+  // Canonical book identifiers used by Selah's Bible reader.
+  const books = [
+    ["GEN","창세기","창",50],["EXO","출애굽기","출",40],["LEV","레위기","레",27],["NUM","민수기","민",36],["DEU","신명기","신",34],
+    ["JOS","여호수아","수",24],["JDG","사사기","삿",21],["RUT","룻기","룻",4],["1SA","사무엘상","삼상",31],["2SA","사무엘하","삼하",24],
+    ["1KI","열왕기상","왕상",22],["2KI","열왕기하","왕하",25],["1CH","역대상","대상",29],["2CH","역대하","대하",36],
+    ["EZR","에스라","스",10],["NEH","느헤미야","느",13],["EST","에스더","에",10],["JOB","욥기","욥",42],
+    ["PSA","시편","시",150],["PRO","잠언","잠",31],["ECC","전도서","전",12],["SNG","아가","아",8],["ISA","이사야","사",66],
+    ["JER","예레미야","렘",52],["LAM","예레미야애가","애",5],["EZK","에스겔","겔",48],["DAN","다니엘","단",12],
+    ["HOS","호세아","호",14],["JOL","요엘","욜",3],["AMO","아모스","암",9],["OBA","오바댜","옵",1],["JON","요나","욘",4],
+    ["MIC","미가","미",7],["NAM","나훔","나",3],["HAB","하박국","합",3],["ZEP","스바냐","습",3],["HAG","학개","학",2],
+    ["ZEC","스가랴","슥",14],["MAL","말라기","말",4],["MAT","마태복음","마",28],["MRK","마가복음","막",16],
+    ["LUK","누가복음","눅",24],["JHN","요한복음","요",21],["ACT","사도행전","행",28],["ROM","로마서","롬",16],
+    ["1CO","고린도전서","고전",16],["2CO","고린도후서","고후",13],["GAL","갈라디아서","갈",6],["EPH","에베소서","엡",6],
+    ["PHP","빌립보서","빌",4],["COL","골로새서","골",4],["1TH","데살로니가전서","살전",5],["2TH","데살로니가후서","살후",3],
+    ["1TI","디모데전서","딤전",6],["2TI","디모데후서","딤후",4],["TIT","디도서","딛",3],["PHM","빌레몬서","몬",1],
+    ["HEB","히브리서","히",13],["JAS","야고보서","약",5],["1PE","베드로전서","벧전",5],["2PE","베드로후서","벧후",3],
+    ["1JN","요한일서","요일",5],["2JN","요한이서","요이",1],["3JN","요한삼서","요삼",1],["JUD","유다서","유",1],["REV","요한계시록","계",22]
+  ];
+  function parsePassage(value) {
+    const m = String(value || "").trim().match(/^(.+?)\s*(\d{1,3})(?:(?:장|:)\s*(\d{1,3})(?:절)?)?(?:\s*[-–~]\s*(\d{1,3})(?:절)?)?\s*장?$/);
+    if (!m) return null;
+    const name = m[1].replace(/\s/g, "").toUpperCase();
+    const aliases = {"예레미야애가":"LAM","애가":"LAM","요한1서":"1JN","요한2서":"2JN","요한3서":"3JN"};
+    const book = books.find(row => row[0] === aliases[name] || row.slice(0,3).some(n => n.toUpperCase() === name));
+    const chapter = Number(m[2]), verse = Number(m[3] || 1), end = Number(m[4] || verse);
+    if (!book || chapter < 1 || chapter > book[3] || verse < 1 || verse > 200 || end < verse || end > 200) return null;
+    return {book:book[0], chapter, verse};
+  }
+  function explicitPassage(title) {
+    const names = books.flatMap(row => [row[1], row[2]]).sort((a,b) => b.length-a.length);
+    for (const name of names) {
+      const re = new RegExp("(?:^|[\\s(\\[])" + name + "\\s*\\d{1,3}(?::\\s*\\d{1,3}|장\\s*\\d{1,3}절?)(?:\\s*[-–~]\\s*\\d{1,3}절?)?");
+      const found = String(title || "").match(re)?.[0]?.trim().replace(/^[([]/, "");
+      if (found && parsePassage(found)) return found;
+    }
+    return "";
+  }
+  async function readPassage(reference, href) {
+    const ref = parsePassage(reference), bridge = window.SelahTogetherBridge;
+    if (!ref) return;
+    const active = bridge?.current?.().passage;
+    if (!active || !bridge?.open) { location.href = href; return; }
+    try {
+      close();
+      await bridge.open({...active, book:ref.book, chapter:ref.chapter});
+      bridge.goToVerse?.(ref.verse);
+    } catch { location.href = href; }
+  }
+  function passageLink(value) {
+    const ref = parsePassage(value);
+    if (!ref) return "";
+    const url = new URL(location.href);
+    url.search = ""; url.hash = "";
+    for (const [key, val] of Object.entries({homeAction:"read", selahBook:ref.book, selahPassage:ref.chapter, selahVerse:ref.verse})) url.searchParams.set(key, val);
+    return '<a class="sc-btn sc-primary" data-read-passage="' + esc(value) + '" href="' + esc(url.href) + '">본문 읽기 · ' + esc(value) + '</a>';
   }
 
   const codes = () => { try { return JSON.parse(get(CODE_KEY) || "{}"); } catch { return {}; } };
@@ -111,6 +173,7 @@
     sheet.className = "sc-sheet";
     document.body.appendChild(sheet);
     panel.addEventListener("click", onClick);
+    panel.addEventListener("submit", onSubmit);
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("submit", onSubmit);
     sheet.addEventListener("change", onFile);
@@ -145,23 +208,41 @@
       if (mode() !== "church" || get(CHURCH_KEY) !== id) return;
       current = church;
       const sermon = church.sermons[0];
-      panel.innerHTML = requests(church) + '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
-        (church.member ? audioButton() : "") + (church.mine ? importButton() : "") + siteLink(church.website, "교회 홈페이지 ↗") +
-        (sermon ? sermonCard(sermon, church.mine) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + video(church.youtube) +
-          (church.mine ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + videos(church, 3) + (church.member ? "" : joinBox(church)) + foot;
+      panel.innerHTML = roleBox(church) + requests(church) + '<div class="sc-head"><strong>⛪ ' + esc(church.name) + '</strong><button type="button" class="sc-text" data-act="open">설교 모두 보기</button></div><button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
+        (church.member ? audioButton() : "") + (canEdit(church) ? importButton() : "") + siteLink(church.website, "교회 홈페이지 ↗") +
+        (sermon ? sermonCard(sermon, canEdit(church), church.mine) : '<p class="sc-note">아직 올라온 설교가 없어요.</p>' + churchVideo(church) +
+          (canEdit(church) ? '<button type="button" class="sc-btn sc-primary" data-act="new-sermon">설교 올리기</button>' : "")) + videos(church, 3) + (church.member ? "" : joinBox(church)) + foot;
     } catch (error) {
       panel.innerHTML = '<p class="sc-note">' + esc(error.message) + '</p><button type="button" class="sc-btn" data-act="retry">다시 불러오기</button>' + foot;
     }
   }
 
   function notes() { try { return JSON.parse(get(NOTE_KEY) || "{}"); } catch { return {}; } }
-  function sermonCard(s, owner) {
+  const canEdit = church => church.canManageSermons ?? church.mine;
+  const roleName = role => role === "senior" ? "담임목사" : "부목사";
+  function roleBox(church) {
+    let html = "";
+    if (church.member && !canEdit(church)) {
+      html += church.sermonRolePending ? '<p class="sc-note">설교 관리 권한 신청을 검토 중이에요.</p>' :
+        '<form data-form="sermon-role"><label>설교 관리 권한 신청<select name="role"><option value="senior">담임목사</option><option value="associate">부목사</option></select></label><button class="sc-btn">신청하기</button><p class="sc-note">교회 관리자가 소속과 역할을 확인한 뒤 승인해요.</p></form>';
+    }
+    if (church.mine) {
+      if (church.feedError) html += '<p class="sc-note">유튜브 새 영상을 확인하지 못했어요. 다음 자동 확인 때 다시 시도해요.</p>';
+      html += (church.sermonRoleRequests || []).map(r =>
+        '<div class="sc-foot" data-role-id="' + esc(r.id) + '"><span>권한 신청 · ' + esc(r.name) + ' · ' + roleName(r.role) + '</span><span><button type="button" class="sc-btn" data-act="role-approve">승인</button><button type="button" class="sc-btn" data-act="role-reject">거절</button></span></div>').join("");
+      html += (church.sermonEditors || []).map(r =>
+        '<div class="sc-foot" data-role-id="' + esc(r.id) + '"><span>설교 관리자 · ' + esc(r.name) + ' · ' + roleName(r.role) + '</span><button type="button" class="sc-btn" data-act="role-revoke">권한 회수</button></div>').join("");
+    }
+    return html;
+  }
+  function sermonCard(s, owner, canDelete = owner) {
     return '<article class="sc-sermon" data-sermon="' + esc(s.id) + '"><h4>' + esc(s.title) + '</h4><p class="sc-meta">' + esc([s.date, s.service, s.passage].filter(Boolean).join(" · ")) + "</p>" +
-      (s.summary ? '<p class="sc-summary">' + esc(s.summary) + "</p>" : "") + video(s.youtube) + siteLink(s.sourceUrl, "원문 설교 열기 ↗") +
+      passageLink(s.passage) + (s.summary ? '<p class="sc-summary">' + esc(s.summary) + "</p>" : "") + video(s.youtube) + siteLink(s.sourceUrl, "원문 설교 열기 ↗") +
       (s.hasScript ? '<details class="sc-meditate sc-script"><summary data-act="read-script">전체 대본 보기</summary><p class="sc-summary">불러오는 중…</p></details>' : "") +
       '<details class="sc-meditate"><summary>이 설교 묵상하기</summary><label>' + esc(s.question || "마음에 남은 말씀과, 이번 주에 해 볼 한 가지는 무엇인가요?") +
       '<textarea rows="4" maxlength="2000">' + esc(notes()[s.id] || "") + '</textarea></label><button type="button" class="sc-btn sc-primary" data-act="keep">묵상 노트에 담기</button></details>' +
-      (owner ? '<div class="sc-foot"><button type="button" class="sc-text" data-act="script">대본 받아쓰기·정리</button><button type="button" class="sc-text" data-act="edit-sermon">고치기</button><button type="button" class="sc-text sc-danger" data-act="del-sermon">삭제</button></div>' : "") + "</article>";
+      (owner ? '<div class="sc-foot"><button type="button" class="sc-text" data-act="script">대본 받아쓰기·정리</button><button type="button" class="sc-text" data-act="edit-sermon">고치기</button>' +
+        (canDelete ? '<button type="button" class="sc-text sc-danger" data-act="del-sermon">삭제</button>' : "") + '</div>' : "") + "</article>";
   }
 
   // ---------- 채널의 새 영상 (유튜브 공개 RSS) ----------
@@ -169,7 +250,7 @@
     const used = new Set(church.sermons.map((s) => s.youtube?.videoId));
     const list = (church.videos || []).filter((v) => !used.has(v.videoId)).slice(0, count);
     return list.length ? '<h4>채널에 새로 올라온 영상</h4>' + list.map((v) => '<article class="sc-sermon" data-video="' + esc(v.videoId) + '"><p><strong>' + esc(v.title) + '</strong></p><p class="sc-meta">' + esc(v.date) + "</p>" +
-      video({ videoId: v.videoId, url: "https://youtu.be/" + v.videoId }) + (church.mine ? '<button type="button" class="sc-btn" data-act="from-video">설교로 정리하기</button>' : "") + "</article>").join("") : "";
+      passageLink(explicitPassage(v.title)) + video({ videoId: v.videoId, url: "https://youtu.be/" + v.videoId }) + (canEdit(church) ? '<button type="button" class="sc-btn" data-act="from-video">설교로 정리하기</button>' : "") + "</article>").join("") : "";
   }
   function joinBox(church) {
     if (church.member) return '<p class="sc-note">이 교회에 가입돼 있어요.</p>';
@@ -244,6 +325,7 @@
 
   async function openFind(q = "") {
     show("교회 찾기·만들기", '<form data-form="search" class="sc-row"><input name="q" maxlength="40" placeholder="교회 이름이나 동네" value="' + esc(q) + '"><button class="sc-btn">찾기</button></form><div class="sc-list">불러오는 중…</div>' +
+      (q.trim() === "신세종교회" ? '<p class="sc-meta">신세종교회 이름으로 공개된 묵상 영상 예시</p>' + video(sejongExample) + '<button type="button" class="sc-btn" data-act="sejong-create">신세종교회 등록 양식 열기</button>' : "") +
       '<button type="button" class="sc-btn sc-primary" data-act="new">새 교회 만들기</button>');
     try {
       const { churches } = await api("/churches?q=" + encodeURIComponent(q));
@@ -264,32 +346,33 @@
   function drawChurch(church) {
     current = church;
     const chosen = mode() === "church" && get(CHURCH_KEY) === church.id;
-    show(church.name, '<p class="sc-note">' + esc([church.place, church.intro].filter(Boolean).join(" · ")) + "</p>" + siteLink(church.website, "교회 홈페이지 ↗") + video(church.youtube) +
-      (church.member ? audioButton() : "") + (church.mine ? importButton() : "") +
+    show(church.name, '<p class="sc-note">' + esc([church.place, church.intro].filter(Boolean).join(" · ")) + "</p>" + siteLink(church.website, "교회 홈페이지 ↗") + churchVideo(church) +
+      (church.member ? audioButton() : "") + (canEdit(church) ? importButton() : "") +
       (chosen ? "" : '<button type="button" class="sc-btn sc-primary" data-act="choose">우리 교회로 정하기</button>') +
       '<button type="button" class="sc-btn" data-act="board">교회 질문 게시판</button>' +
       '<div class="sc-foot"><button type="button" class="sc-text" data-act="share">초대 링크 복사</button>' +
       (church.mine ? '<button type="button" class="sc-text" data-act="edit">교회 정보 고치기</button><button type="button" class="sc-text sc-danger" data-act="del">교회 삭제</button>'
         : '<button type="button" class="sc-text" data-act="report">신고</button>') + "</div>" +
-      joinBox(church) + requests(church) +
-      (church.mine ? '<button type="button" class="sc-btn" data-act="new-sermon">설교 올리기</button>' : "") + videos(church, 8) +
-      (church.sermons.map((s) => sermonCard(s, church.mine)).join("") || '<p class="sc-note">아직 올라온 설교가 없어요.</p>'));
+      joinBox(church) + roleBox(church) + requests(church) +
+      (canEdit(church) ? '<button type="button" class="sc-btn" data-act="new-sermon">설교 올리기</button>' : "") + videos(church, 8) +
+      (church.sermons.map((s) => sermonCard(s, canEdit(church), church.mine)).join("") || '<p class="sc-note">아직 올라온 설교가 없어요.</p>'));
   }
 
   const field = (label, name, value, extra = "") => "<label>" + label + '<input name="' + name + '" value="' + esc(value) + '" ' + extra + "></label>";
-  function churchForm(church) {
+  function churchForm(church, preset = {}) {
     if (!token()) return needLogin();
-    const c = church || {};
+    const c = church || preset;
     show(church ? "교회 정보 고치기" : "새 교회 만들기", '<form data-form="church" data-id="' + esc(c.id || "") + '">' +
       field("교회 이름", "name", c.name, "required maxlength=30") + field("동네 (선택)", "place", c.place, "maxlength=60") +
       field("한 줄 소개 (선택)", "intro", c.intro, "maxlength=200") +
       field("교회 홈페이지 주소 (선택)", "website", c.website, 'type=url maxlength=1000 placeholder="https://..."') +
       field("유튜브 채널이나 영상 주소 (선택)", "youtube", c.youtube?.url, 'maxlength=300 placeholder="youtube.com/@우리교회"') +
-      '<p class="sc-note">채널 주소를 넣으면 새로 올린 영상이 저절로 보여요. 이름과 소개는 누구나 볼 수 있어요.</p><button class="sc-btn sc-primary">저장</button></form>');
+      '<label><input type="checkbox" name="followVideoChannel" ' + (!c.id || (c.youtube?.videoId && c.youtube?.channelId) ? 'checked' : '') + '> 영상 주소를 넣을 때 해당 채널의 새 영상도 가져오기</label>' +
+      '<p class="sc-note">채널을 연결하면 6시간마다 새 영상을 확인해요. 공개 채널 주소를 직접 넣어도 돼요.</p><button class="sc-btn sc-primary">저장</button></form>');
   }
   function sermonForm(sermon) {
     const s = sermon || { date: new Date().toLocaleDateString("sv-SE") };
-    show(sermon ? "설교 고치기" : "설교 올리기", '<form data-form="sermon" data-id="' + esc(s.id || "") + '">' +
+    show(sermon?.id ? "설교 고치기" : "설교 올리기", '<form data-form="sermon" data-id="' + esc(s.id || "") + '">' +
       field("제목", "title", s.title, "required maxlength=80") + field("어느 예배", "service", s.service, 'maxlength=30 placeholder="주일 2부"') +
       field("날짜", "date", s.date, "type=date") + field("본문 말씀", "passage", s.passage, 'maxlength=60 placeholder="마태복음 5:1-12"') +
       field("설교 원문 주소 (선택)", "sourceUrl", s.sourceUrl, 'type=url maxlength=1000') +
@@ -315,6 +398,10 @@
     const button = form.querySelector("button.sc-primary") || form.querySelector("button");
     button.disabled = true;
     try {
+      if (form.dataset.form === "sermon-role") {
+        const { church } = await api("/churches/" + current.id + "/sermon-role", "POST", values);
+        drawChurch(church); renderPanel(); return;
+      }
       if (form.dataset.form === "script") {
         const { church } = await api(sermonPath(form.dataset.id) + "/transcript", "PUT", values);
         drawChurch(church); renderPanel(); return;
@@ -328,9 +415,12 @@
       }
       if (form.dataset.form === "church") {
         const id = form.dataset.id;
+        values.followVideoChannel = values.followVideoChannel === "on";
         const { church } = await api(id ? "/churches/" + id : "/churches", id ? "PATCH" : "POST", values);
         if (!id) { put(CHURCH_KEY, church.id); put(MODE_KEY, "church"); changed(); }
         drawChurch(church);
+        if (values.followVideoChannel && church.youtube?.videoId && !church.youtube?.channelId)
+          status("영상은 저장했지만 채널을 확인하지 못했어요. 교회 채널 주소를 직접 입력해 주세요.");
       } else {
         const id = form.dataset.id;
         const { church } = await api("/churches/" + current.id + "/sermons" + (id ? "/" + id : ""), id ? "PATCH" : "POST", values);
@@ -342,6 +432,10 @@
 
   const armed = new WeakSet(); // 삭제는 두 번 눌러야 된다
   async function onClick(event) {
+    const passage = event.target.closest("[data-read-passage]");
+    if (passage && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault(); return readPassage(passage.dataset.readPassage, passage.href);
+    }
     const play = event.target.closest("[data-play]");
     if (play) {
       const frame = document.createElement("iframe");
@@ -358,7 +452,19 @@
     const postId = button.closest("[data-post]")?.dataset.post;
     if ((act === "del" || act === "del-sermon" || act === "del-post") && !armed.has(button)) { armed.add(button); button.textContent = "한 번 더 누르면 삭제돼요"; return; }
     try {
-      if (act === "close") close();
+      if (["role-approve","role-reject","role-revoke"].includes(act)) {
+        const id = button.closest("[data-role-id]").dataset.roleId;
+        if (act === "role-revoke" && !armed.has(button)) {
+          armed.add(button); button.textContent = "한 번 더 누르면 권한 회수"; return;
+        }
+        const endpoint = act === "role-revoke" ? "sermon-role-revoke" : "sermon-role-review";
+        button.disabled = true;
+        try {
+          const { church } = await api("/churches/" + current.id + "/" + endpoint, "POST", {id, ok:act === "role-approve"});
+          drawChurch(church); renderPanel();
+        } finally { button.disabled = false; }
+      }
+      else if (act === "close") close();
       else if (act === "start" || act === "find") { if (act === "start") { put(MODE_KEY, "church"); changed(); renderPanel(); } openFind(); }
       else if (act === "bible") { put(MODE_KEY, ""); changed(); renderPanel(); }
       else if (act === "retry") renderPanel();
@@ -368,7 +474,7 @@
         window.SelahChurchAudio.open({church:current, auth:token, refresh:() => renderPanel()});
       }
       else if (act === "import-site") {
-        if (!current?.mine || !window.SelahChurchImport) return;
+        if (!current || !canEdit(current) || !window.SelahChurchImport) return;
         const churchId = current.id;
         window.SelahChurchImport.open({church:current,
           publish: async item => {
@@ -403,10 +509,9 @@
       }
       else if (act === "from-video") {
         const v = current.videos.find((x) => x.videoId === button.closest("[data-video]").dataset.video);
-        const { church } = await api("/churches/" + current.id + "/sermons", "POST", { title: v.title.slice(0, 80), date: v.date, youtube: "https://youtu.be/" + v.videoId });
-        current = church;
-        if (!sheet.open) show(church.name, "");
-        await scriptForm(church.sermons.find((s) => s.youtube?.videoId === v.videoId).id);
+        if (!v) return;
+        if (!sheet.open) show(current.name, "");
+        sermonForm({title:v.title.slice(0,80), date:v.date, passage:explicitPassage(v.title), youtube:{url:"https://youtu.be/" + v.videoId}});
       }
       else if (act === "request") { if (!token()) return needLogin(); drawChurch((await api("/churches/" + current.id + "/request", "POST", {})).church); }
       else if (act === "approve" || act === "reject") {
@@ -420,6 +525,7 @@
       else if (act === "report-post") { await api("/churches/" + current.id + "/board/" + postId + "/report", "POST", {}); status("신고를 접수했어요."); }
       else if (act === "del-post") { await api("/churches/" + current.id + "/board/" + postId, "DELETE"); openBoard(); }
       else if (act === "open") openChurch(get(CHURCH_KEY));
+      else if (act === "sejong-create") churchForm(null, {name:"신세종교회", place:"세종특별자치시 연동면 청연로 592-16", youtube:{url:"https://www.youtube.com/watch?v=rVaRYKjsC2A"}});
       else if (act === "new") churchForm();
       else if (act === "edit") churchForm(current);
       else if (act === "new-sermon") { if (!sheet.open) show(current.name, ""); sermonForm(); }
