@@ -2640,6 +2640,44 @@
         }
       },
       "workItem": "selah-home-feature-hub-20261228"
+    },
+    {
+      "id": "SELAH-CLOUD-COLD-START",
+      "revision": 1,
+      "title": "서버가 깨어나는 동안 기다리기와 연결 오류 구분",
+      "acceptance": [
+        "잠든 서버가 깨어나는 약 1분 동안 요청을 먼저 끊지 않는다.",
+        "앱을 벗어나거나 오프라인이라 끊긴 요청은 서버 오류로 보고하지 않는다.",
+        "시간 초과와 연결 실패를 다른 이름으로 보고한다."
+      ],
+      "paths": [
+        "index.html",
+        "mobile/www/index.html",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json",
+        "scripts/test-cloud-network-failure.mjs"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "pending",
+          "evidence": "Shared source and scripts/test-cloud-network-failure.mjs; live deployment pending."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "pending",
+          "evidence": "Hosted reader uses shared source; installed runtime unverified."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "pending",
+          "evidence": "Native host runtime unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "pending",
+          "evidence": "Generated shared bundle updated; iPhone build and runtime unverified."
+        }
+      }
     }
   ]
 }
