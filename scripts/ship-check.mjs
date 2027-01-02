@@ -17,7 +17,7 @@ if (process.argv.includes('--bump')) {
 execFileSync(process.execPath, ['mobile/scripts/copy-web.mjs'], {stdio:'inherit'});
 let base = '';
 try { base = execFileSync('git', ['merge-base', 'origin/main', 'HEAD'], {encoding:'utf8'}).trim(); } catch {}
-const steps = [['--test','scripts/test-unified-data.mjs'], ['scripts/test-service-endpoints.mjs'], ['--test','scripts/test-legacy-migration.mjs'],
+const steps = [['--test','scripts/test-unified-data.mjs'], ['scripts/test-service-endpoints.mjs'], ['scripts/test-cloud-network-failure.mjs'], ['--test','scripts/test-legacy-migration.mjs'],
   ['scripts/check-platform-source.mjs'], ['scripts/test-shared-bundle.mjs'], ['scripts/test-reader-startup.cjs'], ['scripts/test-immersive-reader.cjs'],
   ['scripts/check-feature-parity.mjs'], ['scripts/test-feature-parity.mjs']];
 const failed = steps.filter(args => {

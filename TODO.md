@@ -1,3 +1,9 @@
+## 서버 연결 실패 줄이기 · 2027-01-01 (SELAH-CLOUD-COLD-START r1)
+- [x] 웹 소스: 서버가 깨어나는 약 1분을 기다리도록 제한 시간을 75초로 늘리고, 시간 초과·오프라인·앱 이탈을 서버 오류와 구분한다.
+- [x] 서비스 주소 서명 스크립트 기본값의 오타(`imdisablebutgoddisable` → `imdisablebutgodisable`)를 고친다.
+- [ ] 서명된 `remote-config/selah-service-config.json` revision 1에 같은 오타가 남아 있다. `Update Selah service endpoints` 워크플로로 cloudStorage·featureAnalytics 주소를 다시 서명한다.
+- [ ] 배포 주소와 iPhone 실기기에서 확인한다.
+
 ## Selah 몰입 읽기 · 녹음 성경 · 2026-12-15
 - [x] 기존 집중 읽기를 그대로 두고 책처럼 읽는 몰입 읽기 모드(핀치 글자 크기, 절/장 표시·쪽 넘김·글꼴·테마 설정)를 추가했다.
 ## 2026-12-27 교회·설교 요약·낭독 업로드 (build 148)

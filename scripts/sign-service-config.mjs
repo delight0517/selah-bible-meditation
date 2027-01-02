@@ -8,8 +8,8 @@ const configPath = path.join(root, 'remote-config/selah-service-config.json');
 const serviceNames = ['bluecloud', 'cloudStorage', 'featureAnalytics', 'together', 'youtubeGateway'];
 const defaults = {
   bluecloud: 'https://brainwire-f2gf.onrender.com',
-  cloudStorage: 'https://cloud-account-storage.imdisablebutgoddisable.workers.dev',
-  featureAnalytics: 'https://selah-feature-analytics.imdisablebutgoddisable.workers.dev',
+  cloudStorage: 'https://cloud-account-storage.imdisablebutgodisable.workers.dev',
+  featureAnalytics: 'https://selah-feature-analytics.imdisablebutgodisable.workers.dev',
   together: 'https://selah-together.rogan2534.workers.dev',
   youtubeGateway: 'https://selah-youtube-api-gateway.pages.dev'
 };
