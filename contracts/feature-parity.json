@@ -2678,6 +2678,41 @@
           "evidence": "Generated shared bundle updated; iPhone build and runtime unverified."
         }
       }
+    },
+    {
+      "id": "SELAH-CHURCH-REVIEWS-LINK",
+      "revision": 1,
+      "title": "공동체 화면에서 교회 후기 페이지 열기",
+      "acceptance": [
+        "공동체 말씀 플랜 영역의 링크가 교회 후기 페이지를 새 창으로 연다."
+      ],
+      "paths": [
+        "index.html",
+        "mobile/www/index.html",
+        "mobile/www/SHARED_SOURCE_MANIFEST.json"
+      ],
+      "platforms": {
+        "web": {
+          "owner": "Selah web",
+          "state": "pending",
+          "evidence": "Shared source; live deployment pending."
+        },
+        "windows": {
+          "owner": "Selah Windows",
+          "state": "pending",
+          "evidence": "Hosted reader uses shared source; runtime unverified."
+        },
+        "macos": {
+          "owner": "Selah macOS",
+          "state": "pending",
+          "evidence": "Native host runtime unverified."
+        },
+        "ios": {
+          "owner": "Selah iOS",
+          "state": "pending",
+          "evidence": "Generated bundle updated; iPhone build and runtime unverified."
+        }
+      }
     }
   ]
 }
