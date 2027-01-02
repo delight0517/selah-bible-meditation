@@ -1,8 +1,8 @@
 {
   "payload": {
     "schema": "selah-service-config-v1",
-    "revision": 1,
-    "issuedAt": "2026-10-21T11:18:20.788Z",
+    "revision": 2,
+    "issuedAt": "2027-01-02T00:56:22.919Z",
     "services": {
       "bluecloud": {
         "base": "https://brainwire-f2gf.onrender.com",
@@ -11,15 +11,17 @@
         ]
       },
       "cloudStorage": {
-        "base": "https://cloud-account-storage.imdisablebutgoddisable.workers.dev",
+        "base": "https://cloud-account-storage.imdisablebutgodisable.workers.dev",
         "aliases": [
-          "https://cloud-account-storage.imdisablebutgoddisable.workers.dev"
+          "https://cloud-account-storage.imdisablebutgoddisable.workers.dev",
+          "https://cloud-account-storage.imdisablebutgodisable.workers.dev"
         ]
       },
       "featureAnalytics": {
-        "base": "https://selah-feature-analytics.imdisablebutgoddisable.workers.dev",
+        "base": "https://selah-feature-analytics.imdisablebutgodisable.workers.dev",
         "aliases": [
-          "https://selah-feature-analytics.imdisablebutgoddisable.workers.dev"
+          "https://selah-feature-analytics.imdisablebutgoddisable.workers.dev",
+          "https://selah-feature-analytics.imdisablebutgodisable.workers.dev"
         ]
       },
       "together": {
@@ -36,5 +38,5 @@
       }
     }
   },
-  "signature": "qzYDUGBjGV7vlwSvT1AxDgImzssKGEvYc4FHIY/qlcPeS8K+ZzUx8kt3xFwvQI2l8KOd91TYrW+D7A3RVF992A=="
+  "signature": "YpbEmouCXijnYAnFiFCoF9qp9kBNT9vrHYEq3WMW5G+qbpkVkg7jLlVkD1IgkuEVYCGxzcqCgZ5SD5o1Pz0E4Q=="
 }
